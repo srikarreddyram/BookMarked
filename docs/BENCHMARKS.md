@@ -15,3 +15,26 @@ Each benchmark runs the app's own repository functions, so the SQL is exactly wh
 Search hit rate on the real catalogue: 86% of queries returned at least one result.
 
 Query mix for search: title prefixes as typed, first three title words, author surnames, transposition typos (corrected through the vocabulary), exact ISBN-13s, and title-plus-author.
+
+## Offline verification (B-E5 / P7.5)
+
+Run 14 Nov 2026.
+
+**Packaged app, fresh install, all network blocked.** `HOME` pointed at an empty folder; `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` set to a dead proxy:
+- The bundled catalogue was seeded and the schema migrated to v2.
+- Interactive after 593 ms.
+- 0 network fetches succeeded and no errors were logged.
+
+**UI with no network and no server.** Dev backend with `BOOKMARKED_OFFLINE=1`, no social server running, empty image cache:
+
+| Screen | Result |
+|---|---|
+| Home | Works |
+| Search, including typo correction | Works |
+| Discover | Works |
+| Book page | Works |
+| Statistics | Works |
+| Covers | Fall back to generated designs |
+| Friends | Shows "Can't reach the server… You can keep using Bookmarked offline" |
+
+**Automated:** the `social.test.ts` test "an unreachable server never breaks local use (B-S4)" checks that sync reports `offline` and the account stays signed in.

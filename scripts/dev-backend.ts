@@ -75,6 +75,8 @@ export function devBackend(): Plugin {
             const r = resolveImage(path.slice(4));
             if (!r) return send(400, "bad image path", "text/plain");
             if (existsSync(r.file)) return send(200, readFileSync(r.file), "image/jpeg");
+            // BOOKMARKED_OFFLINE=1 simulates no network: uncached images fail like they would offline.
+            if (process.env.BOOKMARKED_OFFLINE === "1") return send(404, "", "text/plain");
             if (existsSync(r.file + ".missing") && Date.now() - statSync(r.file + ".missing").mtimeMs < 7 * 864e5) return send(404, "", "text/plain");
             const resp = await fetch(r.url, { headers: { "user-agent": "Bookmarked/1.0 (personal desktop library)" } }).catch(() => null);
             if (resp?.ok) {

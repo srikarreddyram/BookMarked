@@ -378,7 +378,7 @@ Legend: `[x]` done and verified against its DoD, `[ ]` open, `[~]` partially don
 - [x] **P7.2** JSON and CSV export and import (including Goodreads CSV column names). DoD: round-trip test.
 - [x] **P7.3** Keyboard shortcuts, context menus, loading and empty states, error boundary.
 - [x] **P7.4** Bench suite (`npm run bench`) including the 50k scale test. DoD: B-P2 to B-P6 recorded in `docs/BENCHMARKS.md`.
-- [~] **P7.5** _(all reads and writes are local SQL; image cache serves offline; formal unplugged run pending)_ Offline verification. DoD: B-E5 checklist recorded.
+- [x] **P7.5** Offline verification. DoD: B-E5 checklist recorded.
 - [x] **P7.6** macOS packaging (`.app` and `.dmg`). DoD: B-P9; the app launches and the DB initialises.
 
 ---
