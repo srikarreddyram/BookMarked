@@ -3,6 +3,7 @@ name = "bookmarked-importer"
 version = "1.0.0"
 description = "Catalogue ingestion pipeline for Bookmarked (Open Library, Wikidata, Google Books)"
 requires-python = ">=3.12"
+license = "MIT"
 dependencies = [
     "httpx>=0.27",
     "rapidfuzz>=3.9",

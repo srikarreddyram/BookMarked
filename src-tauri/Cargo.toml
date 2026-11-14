@@ -3,6 +3,7 @@ name = "bookmarked"
 version = "1.0.0"
 description = "Bookmarked — a personal library for the modern reader"
 edition = "2021"
+license = "MIT"
 
 [lib]
 name = "bookmarked_lib"

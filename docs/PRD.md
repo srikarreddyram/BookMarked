@@ -349,7 +349,7 @@ Legend: `[x]` done and verified against its DoD, `[ ]` open, `[~]` partially don
 
 ### Phase 3 — Ratings enrichment
 - [x] **P3.1** Open Library ratings (dump aggregation and search values) into `external_ratings`. DoD: B-C7 measured; scale and count stored.
-- [~] **P3.2** _(built and quota-aware; not yet run against the live API)_ Google Books enrichment command (optional, quota-aware, cached). DoD: runs on a sample and stores ratings with source `google_books`; skips gracefully without a network connection or quota.
+- [~] **P3.2** _(built and quota-aware; Google's shared keyless quota is exhausted, so it needs a free `GOOGLE_BOOKS_API_KEY` from the owner's Google Cloud project)_ Google Books enrichment command (optional, quota-aware, cached). DoD: runs on a sample and stores ratings with source `google_books`; skips gracefully without a network connection or quota.
 - [x] **P3.3** Metadata refresh: re-running the importer updates catalogue rows only. DoD: B-C11.
 
 ### Phase 4 — Personal library
