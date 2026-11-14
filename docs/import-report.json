@@ -1,0 +1,118 @@
+{
+  "generated_at": "2026-11-14T01:51:19",
+  "metrics": {
+    "works": 15500,
+    "authors": 10787,
+    "editions": 130377,
+    "subjects": 52728,
+    "series": 626,
+    "series_links": 1622,
+    "awards": 276,
+    "award_links": 1079,
+    "with_author": 15500,
+    "with_cover": 15500,
+    "with_description": 12002,
+    "with_isbn": 15205,
+    "with_2_editions": 14014,
+    "with_ol_rating": 13709,
+    "with_gb_rating": 0,
+    "needs_review": 157,
+    "dup_works": 0,
+    "major_authors": 1471,
+    "major_authors_enriched": 1344,
+    "authors_with_portrait": 4588,
+    "avg_completeness": 0.944
+  },
+  "per_category": {
+    "classics": 2500,
+    "contemporary": 2787,
+    "indian": 2500,
+    "mystery": 2500,
+    "nonfiction": 2500,
+    "speculative": 2713
+  },
+  "checks": [
+    {
+      "id": "B-C1",
+      "name": "Unique works ≥ 15,000",
+      "pass": true,
+      "value": "15,500"
+    },
+    {
+      "id": "B-C2",
+      "name": "Works with ≥ 1 author = 100%",
+      "pass": true,
+      "value": "100.0%"
+    },
+    {
+      "id": "B-C3",
+      "name": "Works with cover ≥ 95%",
+      "pass": true,
+      "value": "100.0%"
+    },
+    {
+      "id": "B-C4",
+      "name": "Works with description ≥ 60%",
+      "pass": true,
+      "value": "77.4%"
+    },
+    {
+      "id": "B-C5",
+      "name": "Works with an ISBN edition ≥ 85%",
+      "pass": true,
+      "value": "98.1%"
+    },
+    {
+      "id": "B-C6",
+      "name": "Works with ≥ 2 editions ≥ 50%",
+      "pass": true,
+      "value": "90.4%"
+    },
+    {
+      "id": "B-C7",
+      "name": "Works with Open Library rating ≥ 60%",
+      "pass": true,
+      "value": "88.4%"
+    },
+    {
+      "id": "B-C8",
+      "name": "Flagged duplicate works < 0.5%",
+      "pass": true,
+      "value": "0.0% (0 flagged)"
+    },
+    {
+      "id": "B-C9",
+      "name": "Major authors (≥3 works) enriched ≥ 70%",
+      "pass": true,
+      "value": "91.4% of 1471"
+    },
+    {
+      "id": "B-C10",
+      "name": "Each category ≥ 1,500",
+      "pass": true,
+      "value": "classics 2,500, speculative 2,713, mystery 2,500, contemporary 2,787, nonfiction 2,500, indian 2,500"
+    }
+  ],
+  "selection": {
+    "selected": 15500,
+    "per_category": {
+      "nonfiction": 2500,
+      "speculative": 2713,
+      "mystery": 2500,
+      "contemporary": 2787,
+      "classics": 2500,
+      "indian": 2500
+    },
+    "candidates": {
+      "indian": 52501,
+      "classics": 8903,
+      "mystery": 7882,
+      "speculative": 7205,
+      "nonfiction": 5314,
+      "contemporary": 8346
+    },
+    "skipped_duplicates": 447,
+    "indian_authors_wikidata": 2963,
+    "network_calls": 0
+  }
+}
