@@ -516,10 +516,10 @@ Decision (14 Nov 2026): the owner wants native iPhone and Android apps that show
 | B-M6 | Desktop behaviour unchanged; all existing suites pass | 100% |
 
 ### B.5 Tasks
-- [ ] **M1** Migration 0003: `uid` and `updated_at` on synced tables, triggers maintaining them, tombstones, echo suppression.
-- [ ] **M2** Server vault: push (LWW) and pull (since cursor), owner-only, size limits. DoD: tests (B-M2).
-- [ ] **M3** Client sync engine: collect changes, map references, apply in dependency order, create manual works on arrival. DoD: two-device convergence tests (B-M1, B-M3).
-- [ ] **M4** Responsive phone shell and mobile polish (FR-17.1, 17.2, 17.4).
-- [ ] **M5** ISBN barcode scanning (FR-17.3).
-- [ ] **M6** iOS project, simulator build, screenshot (B-M4).
-- [ ] **M7** Android project, emulator build, screenshot (B-M5).
+- [x] **M1** Migration 0003: `uid` and `updated_at` on synced tables, triggers maintaining them, tombstones, echo suppression.
+- [x] **M2** Server vault: push (LWW) and pull (since cursor), owner-only, size limits. DoD: tests (B-M2).
+- [x] **M3** Client sync engine: collect changes, map references, apply in dependency order, create manual works on arrival. DoD: two-device convergence tests (B-M1, B-M3).
+- [x] **M4** Responsive phone shell and mobile polish (FR-17.1, 17.2, 17.4).
+- [x] **M5** ISBN barcode scanning (FR-17.3).
+- [x] **M6** iOS project, simulator build, screenshot (B-M4).
+- [x] **M7** Android project, emulator build, screenshot (B-M5).

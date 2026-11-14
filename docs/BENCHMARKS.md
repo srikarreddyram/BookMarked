@@ -38,3 +38,20 @@ Run 14 Nov 2026.
 | Friends | Shows "Can't reach the server… You can keep using Bookmarked offline" |
 
 **Automated:** the `social.test.ts` test "an unreachable server never breaks local use (B-S4)" checks that sync reports `offline` and the account stays signed in.
+
+## Mobile (B-M4, B-M5)
+
+Measured 14 Nov 2026 with **debug builds** (unoptimised; release builds are faster).
+
+| Device | First launch (seeds the 15,500-book catalogue) | Normal launch | Result |
+|---|---|---|---|
+| iPhone 17 Pro simulator, iOS 27.2 | 8.0 s | 2.0 s | PASS (< 3 s) |
+| Pixel emulator, Android 16 (arm64) | 1.4 s | 1.2 s | PASS (< 3 s) |
+
+Both platforms:
+- seed the full catalogue on first launch
+- migrate to schema v3
+- render the phone layout with bottom tabs and safe-area insets
+- fetch and cache real covers (Android verifies TLS against bundled Mozilla roots)
+
+Library sync convergence (B-M1) and the 55,000-row initial sync in 3.9 s (B-M3) are covered by `tests/vault.test.ts`.
