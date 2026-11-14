@@ -1,0 +1,25 @@
+{
+  "name": "bookmarked-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Self-hostable accounts and social sync for Bookmarked",
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings src/index.ts",
+    "dev": "node --watch --experimental-strip-types --no-warnings src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.8",
+    "hono": "^4.13.18"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}
