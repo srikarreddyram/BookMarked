@@ -479,3 +479,47 @@ Decision (14 Nov 2026): the owner chose real accounts with friends, reversing th
 
 ### A.7 Upgrade privacy
 Reviews and lists written before v1.1 were promised to be private. Migration 0002 keeps them **private**. Only items created afterwards default to friends-only. Users choose to share older items one by one.
+
+---
+
+## Addendum B — iPhone and Android, with one library everywhere (v1.2)
+
+Decision (14 Nov 2026): the owner wants native iPhone and Android apps that show **the same library** as the Mac. This adds an **opt-in library sync**: the user's complete personal data is stored on *their own* Bookmarked server, readable only by them. Social sharing rules from Addendum A are unchanged: friends still see only what is shared.
+
+### B.1 Platforms
+- One codebase: Tauri 2 targets macOS, **iOS 16+** and **Android 8+ (API 26)** from the same Rust core and React UI.
+- The full catalogue is bundled and seeded on first launch on every platform (34 MB compressed). Search and statistics stay offline-first on phones.
+- Covers use the same `bmimg` cache protocol. Android serves custom schemes as `http://bmimg.localhost`.
+
+### B.2 Mobile experience (FR-17)
+- FR-17.1 Below 760 px wide the shell switches to a phone layout: a bottom tab bar (Home, Search, Library, Diary, Friends), single-column pages, full-width covers and safe-area insets.
+- FR-17.2 Quick logging is one tap from the Home hero: page update, "I finished it", and rating.
+- FR-17.3 **Scan a book**: the camera reads an ISBN barcode and opens the matching book.
+- FR-17.4 The same dark editorial design on every platform, following the system light/dark preference.
+
+### B.3 Library sync (FR-18)
+- FR-18.1 Opt-in toggle: **"Keep my library in sync across my devices."** It requires an account. While off, nothing beyond Addendum A is uploaded.
+- FR-18.2 Synced tables: personal books, reads, ratings, reviews (all visibilities), sessions, notes, shelves and shelf membership, lists and list items, reading goals. Device-local only: search history, UI settings and the account token.
+- FR-18.3 Rows carry a global `uid`. Natural keys make the same fact converge across devices: a book's library entry is `pb:<book_key>`, its rating `rt:<book_key>`, list membership `<list uid>/<book_key>`, shelf membership `<shelf uid>/<book_key>`, a goal `goal:<year>`. Other rows get random UUIDs.
+- FR-18.4 Conflicts resolve **last-writer-wins per row** by `updated_at`. Deletions travel as tombstones. Applying remote changes never re-triggers an upload (echo suppression).
+- FR-18.5 References travel as stable keys: works by Open Library key (manual works carry title and author and are created on arrival), and child rows by their parent's `uid`.
+- FR-18.6 The server stores the vault per user and returns it **only to its owner**. Changes are ordered by a server sequence, so a device pulls "everything since cursor N".
+
+### B.4 Benchmarks and acceptance
+| ID | Check | Target |
+|---|---|---|
+| B-M1 | Two devices converge after concurrent offline edits (add, rate, review, delete, list reorder) | Identical libraries; tests |
+| B-M2 | Vault privacy: no other user, friend or not, can read any vault row | Tests |
+| B-M3 | Initial library sync of 5,000 books with 50,000 sessions | < 10 s locally |
+| B-M4 | iOS simulator build launches, seeds the catalogue and renders the phone layout | Screenshot |
+| B-M5 | Android emulator build launches, seeds the catalogue and renders the phone layout | Screenshot |
+| B-M6 | Desktop behaviour unchanged; all existing suites pass | 100% |
+
+### B.5 Tasks
+- [ ] **M1** Migration 0003: `uid` and `updated_at` on synced tables, triggers maintaining them, tombstones, echo suppression.
+- [ ] **M2** Server vault: push (LWW) and pull (since cursor), owner-only, size limits. DoD: tests (B-M2).
+- [ ] **M3** Client sync engine: collect changes, map references, apply in dependency order, create manual works on arrival. DoD: two-device convergence tests (B-M1, B-M3).
+- [ ] **M4** Responsive phone shell and mobile polish (FR-17.1, 17.2, 17.4).
+- [ ] **M5** ISBN barcode scanning (FR-17.3).
+- [ ] **M6** iOS project, simulator build, screenshot (B-M4).
+- [ ] **M7** Android project, emulator build, screenshot (B-M5).
