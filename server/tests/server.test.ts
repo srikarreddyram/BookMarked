@@ -257,3 +257,49 @@ describe("sync and feed", () => {
     console.log(`B-S3: 5,000-book first sync in ${ms.toFixed(0)} ms`);
   });
 });
+
+describe("library vault", () => {
+  const row = (uid: string, updated_at: string, data: Record<string, unknown> = { reading_status: "read" }) => ({ tbl: "personal_books", uid, updated_at, data });
+
+  it("push/pull round trip with cursor; last writer wins; tombstones", async () => {
+    const ta = await signup("ann");
+    const p1 = await call("POST", "/vault/push", { token: ta, body: { changes: [row("pb:OL1W", "2026-11-01 10:00:00.000"), row("pb:OL2W", "2026-11-01 10:00:00.000")] } });
+    expect(p1.json).toMatchObject({ accepted: 2, stale: 0 });
+    const all = await call("GET", "/vault/pull?since=0", { token: ta });
+    expect(all.json.changes.map((x: any) => x.uid)).toEqual(["pb:OL1W", "pb:OL2W"]);
+
+    // older write loses, newer wins
+    const p2 = await call("POST", "/vault/push", { token: ta, body: { changes: [row("pb:OL1W", "2026-10-01 00:00:00.000", { reading_status: "dnf" }), row("pb:OL2W", "2026-11-02 00:00:00.000", { reading_status: "reading" })] } });
+    expect(p2.json).toMatchObject({ accepted: 1, stale: 1 });
+    const since = await call("GET", `/vault/pull?since=${all.json.cursor}`, { token: ta });
+    expect(since.json.changes).toEqual([{ tbl: "personal_books", uid: "pb:OL2W", updated_at: "2026-11-02 00:00:00.000", deleted: false, data: { reading_status: "reading" } }]);
+
+    await call("POST", "/vault/push", { token: ta, body: { changes: [{ tbl: "personal_books", uid: "pb:OL1W", updated_at: "2026-11-03 00:00:00.000", deleted: true }] } });
+    const del = await call("GET", `/vault/pull?since=${since.json.cursor}`, { token: ta });
+    expect(del.json.changes[0]).toMatchObject({ uid: "pb:OL1W", deleted: true, data: null });
+  });
+
+  it("is readable only by its owner, never by friends (B-M2)", async () => {
+    const ta = await signup("ann");
+    const tb = await signup("bob");
+    await befriend("ann", ta, "bob", tb);
+    await call("POST", "/vault/push", { token: ta, body: { changes: [{ tbl: "personal_notes", uid: "n1", updated_at: "x", data: { note: "secret note" } }] } });
+    const bobPull = await call("GET", "/vault/pull?since=0", { token: tb });
+    expect(bobPull.json.changes).toEqual([]);
+    expect(JSON.stringify(await call("GET", "/users/ann", { token: tb }))).not.toContain("secret note");
+    expect(JSON.stringify(await call("GET", "/feed", { token: tb }))).not.toContain("secret note");
+  });
+
+  it("validates tables and paginates", async () => {
+    const ta = await signup("ann");
+    expect((await call("POST", "/vault/push", { token: ta, body: { changes: [{ tbl: "users", uid: "x", updated_at: "x", data: {} }] } })).status).toBe(400);
+    const many = Array.from({ length: 30 }, (_, i) => row(`pb:OL${i}W`, "2026-11-01 00:00:00.000"));
+    await call("POST", "/vault/push", { token: ta, body: { changes: many } });
+    const page = await call("GET", "/vault/pull?since=0&limit=20", { token: ta });
+    expect(page.json.changes).toHaveLength(20);
+    expect(page.json.more).toBe(true);
+    const rest = await call("GET", `/vault/pull?since=${page.json.cursor}&limit=20`, { token: ta });
+    expect(rest.json.changes).toHaveLength(10);
+    expect(rest.json.more).toBe(false);
+  });
+});

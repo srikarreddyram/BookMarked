@@ -62,7 +62,12 @@ function Layout() {
   useEffect(() => {
     getSetting<"dark" | "light">("theme", "dark").then((t) => (document.documentElement.dataset.theme = t)).catch(() => {});
     requestAnimationFrame(() => cmd("report_ready").catch(() => {}));
-    import("./lib/social").then((m) => m.startSyncLoop()).catch(() => {});
+    import("./lib/social")
+      .then((m) => {
+        m.onLibraryChanged(() => queryClient.invalidateQueries());
+        return m.startSyncLoop();
+      })
+      .catch(() => {});
   }, []);
   return (
     <Shell>

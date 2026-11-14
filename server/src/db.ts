@@ -104,6 +104,20 @@ CREATE TABLE IF NOT EXISTS events (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id, id DESC);
+
+-- Library vault (Addendum B): a user's complete personal library for their own
+-- devices. Readable only by its owner. seq orders changes for incremental pulls.
+CREATE TABLE IF NOT EXISTS vault (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tbl         TEXT NOT NULL,
+  uid         TEXT NOT NULL,
+  data        TEXT,                       -- JSON row; NULL when deleted
+  updated_at  TEXT NOT NULL,
+  deleted     INTEGER NOT NULL DEFAULT 0,
+  seq         INTEGER NOT NULL,
+  PRIMARY KEY (user_id, tbl, uid)
+);
+CREATE INDEX IF NOT EXISTS idx_vault_seq ON vault(user_id, seq);
 `;
 
 export function openDb(path: string): DatabaseSync {

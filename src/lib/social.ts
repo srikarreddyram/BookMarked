@@ -182,6 +182,15 @@ const setState = (s: SyncState) => ((state = s), listeners.forEach((l) => l(s)))
 
 let running: Promise<SyncState> | null = null;
 
+/** Notified when a pull from another device changed the local library (UI refresh). */
+const libraryChanged = new Set<() => void>();
+export const onLibraryChanged = (fn: () => void) => {
+  libraryChanged.add(fn);
+  return () => {
+    libraryChanged.delete(fn);
+  };
+};
+
 export async function syncNow(): Promise<SyncState> {
   if (running) return running;
   running = (async () => {
@@ -189,6 +198,12 @@ export async function syncNow(): Promise<SyncState> {
     if (!a) return (setState({ status: "signed-out", at: null }), state);
     setState({ status: "syncing", at: state.at });
     try {
+      // Own devices first (so the shared snapshot reflects the merged library), then friends.
+      const { isLibrarySyncOn, syncLibrary } = await import("./vault");
+      if (await isLibrarySyncOn()) {
+        const r = await syncLibrary(a);
+        if (r.applied) libraryChanged.forEach((fn) => fn());
+      }
       await api("/sync", { body: await buildSnapshot(), account: a });
       const at = new Date().toISOString();
       await setSetting("last-sync", at);

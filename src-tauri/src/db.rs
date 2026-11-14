@@ -12,6 +12,7 @@ use std::path::Path;
 pub const MIGRATIONS: &[(&str, &str)] = &[
     ("0001_init", include_str!("../../db/migrations/0001_init.sql")),
     ("0002_social", include_str!("../../db/migrations/0002_social.sql")),
+    ("0003_library_sync", include_str!("../../db/migrations/0003_library_sync.sql")),
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {

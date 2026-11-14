@@ -46,27 +46,21 @@ def connect(db_path: Path) -> sqlite3.Connection:
 
 
 def migrate(conn: sqlite3.Connection) -> int:
+    """Apply pending migrations, each atomically. executescript handles trigger
+    bodies (which contain semicolons) correctly; the script carries its own
+    BEGIN/COMMIT so a failure leaves user_version unchanged."""
     files = sorted(MIGRATIONS_DIR.glob("*.sql"))
     current = conn.execute("PRAGMA user_version").fetchone()[0]
     for i, f in enumerate(files, start=1):
         if i <= current:
             continue
-        conn.execute("BEGIN")
         try:
-            for stmt in split_sql(f.read_text()):
-                conn.execute(stmt)
-            conn.execute(f"PRAGMA user_version = {i}")
-            conn.execute("COMMIT")
+            conn.executescript(f"BEGIN;\n{f.read_text()}\nPRAGMA user_version = {i};\nCOMMIT;")
         except Exception:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
     return conn.execute("PRAGMA user_version").fetchone()[0]
-
-
-def split_sql(sql: str) -> list[str]:
-    """Split a migration into statements (no triggers/semicolons in strings in our schema)."""
-    sql = re.sub(r"--[^\n]*", "", sql)
-    return [s.strip() for s in sql.split(";") if s.strip()]
 
 
 def iso_date(wd: str | None) -> str | None:

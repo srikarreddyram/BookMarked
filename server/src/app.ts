@@ -523,5 +523,71 @@ export function createApp(db: DatabaseSync, opts: AppOptions = {}) {
     return c.json(out);
   });
 
+  // ───────────── library vault (owner-only) ─────────────
+
+  const VAULT_TABLES = new Set([
+    "personal_books", "reads", "personal_ratings", "personal_reviews", "reading_sessions", "personal_notes",
+    "shelves", "shelf_books", "custom_lists", "custom_list_items", "reading_goals",
+  ]);
+  interface VaultChange { tbl: string; uid: string; updated_at: string; deleted?: boolean; data?: Record<string, unknown> | null }
+
+  /** Push changes; per row the newest updated_at wins (last-writer-wins). */
+  app.post("/vault/push", auth, async (c) => {
+    const u = c.get("user");
+    const b = await body<{ changes?: VaultChange[] }>(c);
+    const changes = b.changes ?? [];
+    if (changes.length > 20_000) throw bad("Too many changes in one push");
+    for (const ch of changes) {
+      if (!VAULT_TABLES.has(ch.tbl) || !ch.uid || typeof ch.uid !== "string" || ch.uid.length > 600 || !ch.updated_at) throw bad("Invalid change");
+      if (!ch.deleted && (typeof ch.data !== "object" || ch.data === null)) throw bad("Change without data");
+      if (ch.data && JSON.stringify(ch.data).length > 200_000) throw bad("Row too large");
+    }
+    const res = tx(db, () => {
+      let seq = (q1<{ s: number | null }>(`SELECT max(seq) AS s FROM vault WHERE user_id = ?`, u.id)?.s ?? 0);
+      let accepted = 0;
+      let stale = 0;
+      const prev = db.prepare(`SELECT updated_at FROM vault WHERE user_id = ? AND tbl = ? AND uid = ?`);
+      const up = db.prepare(
+        `INSERT INTO vault(user_id, tbl, uid, data, updated_at, deleted, seq) VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, tbl, uid) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted, seq = excluded.seq`,
+      );
+      for (const ch of changes) {
+        const p = prev.get(u.id, ch.tbl, ch.uid) as { updated_at: string } | undefined;
+        if (p && p.updated_at > ch.updated_at) {
+          stale++;
+          continue;
+        }
+        up.run(u.id, ch.tbl, ch.uid, ch.deleted ? null : JSON.stringify(ch.data), ch.updated_at, ch.deleted ? 1 : 0, ++seq);
+        accepted++;
+      }
+      return { accepted, stale, cursor: seq };
+    });
+    return c.json(res);
+  });
+
+  /** Everything changed since `since` (a cursor from a previous pull or push), in order. */
+  app.get("/vault/pull", auth, (c) => {
+    const u = c.get("user");
+    const since = Number(c.req.query("since") ?? 0) || 0;
+    const limit = Math.min(10_000, Number(c.req.query("limit") ?? 5000) || 5000);
+    const rows = qa<{ tbl: string; uid: string; data: string | null; updated_at: string; deleted: number; seq: number }>(
+      `SELECT tbl, uid, data, updated_at, deleted, seq FROM vault WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?`,
+      u.id, since, limit + 1,
+    );
+    const more = rows.length > limit;
+    const page = rows.slice(0, limit);
+    return c.json({
+      changes: page.map((r) => ({ tbl: r.tbl, uid: r.uid, updated_at: r.updated_at, deleted: !!r.deleted, data: r.data ? JSON.parse(r.data) : null })),
+      cursor: page.length ? page[page.length - 1].seq : since,
+      more,
+    });
+  });
+
+  /** Wipe the vault (turning library sync off and choosing to remove server copies). */
+  app.delete("/vault", auth, (c) => {
+    run(`DELETE FROM vault WHERE user_id = ?`, c.get("user").id);
+    return c.json({ ok: true });
+  });
+
   return app;
 }

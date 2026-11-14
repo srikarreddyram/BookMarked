@@ -18,6 +18,7 @@ import { getGoal, getSetting, setGoal, setSetting } from "../lib/repo/settings";
 import {
   DEFAULT_SERVER, deleteAccount, getAccount, onSyncState, signIn, signOut, signUp, startSyncLoop, syncNow, updateProfile, type Account, type SyncState,
 } from "../lib/social";
+import { disableLibrarySync, enableLibrarySync, isLibrarySyncOn } from "../lib/vault";
 
 interface AppInfo {
   data_dir: string;
@@ -523,6 +524,8 @@ function SignedIn({ account, sync, onChange }: { account: Account; sync: SyncSta
         </div>
         <span className="text-muted">Share reading activity</span>
         <Checkbox checked={u.share_activity} onChange={(v) => update({ share_activity: v })} label="Statuses, dates, ratings and favourites" />
+        <span className="text-muted">My devices</span>
+        <LibrarySyncToggle account={account} />
         <span className="text-muted">Sync</span>
         <div className="flex items-center gap-3">
           <span className={cn(sync?.status === "error" || sync?.status === "offline" ? "text-gold" : "text-soft")}>{statusLine}</span>
@@ -572,6 +575,45 @@ function SignedIn({ account, sync, onChange }: { account: Account; sync: SyncSta
             }}
           >
             Delete account
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}
+
+/** Opt-in: keep the whole library identical on this account's Mac, iPhone and Android devices. */
+function LibrarySyncToggle({ account }: { account: Account }) {
+  const qc = useQueryClient();
+  const on = useQuery({ queryKey: ["setting", "library-sync"], queryFn: isLibrarySyncOn });
+  const [ask, setAsk] = useState(false);
+  const enable = async () => {
+    await enableLibrarySync();
+    qc.invalidateQueries({ queryKey: ["setting", "library-sync"] });
+    toast("Library sync on. This device's library is uploading to your vault.");
+    void syncNow();
+  };
+  const disable = async (wipe: boolean) => {
+    try {
+      await disableLibrarySync(wipe, account);
+      qc.invalidateQueries({ queryKey: ["setting", "library-sync"] });
+      toast(wipe ? "Library sync off; server copy deleted" : "Library sync off on this device");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+    setAsk(false);
+  };
+  return (
+    <div>
+      <Checkbox checked={!!on.data} onChange={(v) => (v ? enable() : setAsk(true))} label="Keep my library in sync across my devices" />
+      <p className="mt-1 text-[11.5px] leading-snug text-faint">
+        Stores your whole library, including notes and private reviews, on your server, readable only by you, so your Mac, iPhone and Android show the same books.
+      </p>
+      <Dialog open={ask} onOpenChange={setAsk} title="Turn off library sync?" description="This device stops syncing. Your other devices keep their copies.">
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => disable(false)}>Turn off, keep the server copy</Button>
+          <Button variant="danger" onClick={() => disable(true)}>
+            Turn off and delete the server copy
           </Button>
         </div>
       </Dialog>
