@@ -1,0 +1,248 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/newsreader/wght-italic.css";
+
+/*
+ * Design tokens. Dark is the default; light mirrors every token.
+ * Rules (PRD §8.1): neutral chrome, covers carry colour, one accent,
+ * hairlines instead of boxes, serif for hierarchy. No gradients, no glow.
+ */
+:root {
+  --bg: #14181c;
+  --bg-elev: #1b2026;
+  --bg-elev-2: #232a31;
+  --bg-hover: #1f252c;
+  --line: #2a323b;
+  --line-strong: #3a444f;
+  --text: #f1f1f1;
+  --text-soft: #c9cfd5;
+  --text-muted: #9aa4ae;
+  --text-faint: #6b7680;
+  --accent: #16a085;
+  --accent-strong: #1abc9c;
+  --accent-ink: #0b2a24;
+  --gold: #e5b567;
+  --danger: #d9705f;
+  --cover-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -6px rgba(0, 0, 0, 0.45), 0 24px 40px -18px rgba(0, 0, 0, 0.55);
+  --cover-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 28px -8px rgba(0, 0, 0, 0.55), 0 36px 56px -20px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f3ee;
+  --bg-elev: #fdfbf7;
+  --bg-elev-2: #ece7df;
+  --bg-hover: #efebe4;
+  --line: #ddd6cb;
+  --line-strong: #c6bdb0;
+  --text: #1b1d1f;
+  --text-soft: #34383c;
+  --text-muted: #6a6f75;
+  --text-faint: #979ca1;
+  --accent: #0f7a66;
+  --accent-strong: #0c6a58;
+  --accent-ink: #ffffff;
+  --gold: #b07d23;
+  --danger: #b4483a;
+  --cover-shadow: 0 1px 2px rgba(40, 30, 10, 0.15), 0 10px 20px -10px rgba(40, 30, 10, 0.35);
+  --cover-shadow-hover: 0 2px 4px rgba(40, 30, 10, 0.18), 0 18px 30px -12px rgba(40, 30, 10, 0.45);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-elev: var(--bg-elev);
+  --color-elev-2: var(--bg-elev-2);
+  --color-hover: var(--bg-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--text);
+  --color-soft: var(--text-soft);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Paper grain: a faint fixed noise layer so the chrome reads as a surface, not flat UI. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+input,
+textarea,
+[contenteditable],
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.font-serif {
+  font-optical-sizing: auto;
+}
+
+/* Section label: small, letter-spaced caps. */
+.label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.08;
+}
+
+.prose-literary {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.62;
+  color: var(--text-soft);
+}
+.prose-literary p {
+  margin: 0 0 0.85em;
+}
+.prose-literary em {
+  color: var(--text);
+}
+.prose-literary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.prose-literary blockquote {
+  margin: 0.8em 0;
+  padding-left: 1em;
+  border-left: 2px solid var(--line-strong);
+  font-style: italic;
+}
+.prose-literary ul,
+.prose-literary ol {
+  padding-left: 1.3em;
+  margin: 0 0 0.85em;
+}
+.prose-literary a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-literary h1,
+.prose-literary h2,
+.prose-literary h3 {
+  font-weight: 600;
+  color: var(--text);
+  margin: 1em 0 0.4em;
+  font-size: 1.05em;
+}
+
+/* Thin custom scrollbars that disappear into the chrome. */
+.scroll-area {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Covers: layered soft shadow; hover lifts and deepens. Transform/shadow only, < 200ms. */
+.cover {
+  box-shadow: var(--cover-shadow);
+}
+.cover-hover {
+  transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.cover-hover .cover {
+  transition: box-shadow 180ms ease-out;
+}
+.group:hover .cover-hover,
+.cover-hover:hover {
+  transform: translateY(-4px) scale(1.015);
+}
+.group:hover .cover-hover .cover,
+.cover-hover:hover .cover {
+  box-shadow: var(--cover-shadow-hover);
+}
+
+.spoiler {
+  filter: blur(6px);
+  cursor: pointer;
+  transition: filter 160ms ease-out;
+}
+
+/* Drag region for the overlay title bar on macOS. */
+.titlebar-drag {
+  -webkit-app-region: drag;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-in {
+  animation: fade-in 180ms ease-out both;
+}
