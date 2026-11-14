@@ -437,7 +437,7 @@ Legend: `[x]` done and verified against its DoD, `[ ]` open, `[~]` partially don
 Decision (14 Nov 2026): the owner chose real accounts with friends, reversing the v1 non-goals "public user accounts", "social networking" and "publicly shared reviews". The local-first principle stays: **the Mac is the source of truth; the server holds only what the user shares.**
 
 ### A.1 Architecture
-- **`server/`**: a self-hostable sync and social service (TypeScript on Node 22+, Hono, built-in `node:sqlite`, `scrypt` password hashing). It is a single process and a single SQLite file, deployable anywhere (Dockerfile included). No third-party account is required to run it.
+- **`server/`**: a sync and social service (TypeScript on Node 22.6+, Hono, `scrypt` password hashing). _Revised 14 Nov 2026:_ storage moved from SQLite to **MongoDB**, so it can run on Render's free tier, which has no persistent disk, with a free MongoDB Atlas database. Deployed via `render.yaml`; a Dockerfile is kept for other hosts.
 - **Client:** the app keeps working fully offline. When signed in, a background sync pushes a **snapshot of shareable data** (statuses, dates, ratings, favourites, shareable reviews, shareable lists) and pulls the friends feed. Snapshot upserts are idempotent. Deletions propagate through the full ID set. The server derives activity events (started, finished, rated, reviewed, listed) from changes.
 - **Shared identity of books:** every install has the same catalogue, so works are referenced by Open Library key, with title, author and cover id carried along as a fallback for manual works.
 - **Bundled catalogue:** the installer ships the catalogue database (about 36 MB compressed), seeded on first launch, so friends' copies work immediately.
@@ -475,7 +475,7 @@ Decision (14 Nov 2026): the owner chose real accounts with friends, reversing th
 - [x] **S3** Client: migration 0002 (visibility columns, sync state), API client, sync engine with offline tolerance. DoD: client tests against an in-process server.
 - [x] **S4** UI: account in Settings, Friends section (feed, people, requests), friend profiles, book-page friends panel, visibility pickers on reviews and lists.
 - [x] **S5** Bundled catalogue seed on first launch. DoD: B-S5.
-- [x] **S6** Deployment guide (Docker, Fly.io) and README.
+- [x] **S6** Deployment guide and README. _(Revised 14 Nov 2026: Render blueprint + MongoDB Atlas.)_
 
 ### A.7 Upgrade privacy
 Reviews and lists written before v1.1 were promised to be private. Migration 0002 keeps them **private**. Only items created afterwards default to friends-only. Users choose to share older items one by one.

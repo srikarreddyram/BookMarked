@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Self-hostable accounts and social sync for Bookmarked",
+  "description": "Accounts, friends and library sync for Bookmarked (Hono + MongoDB)",
   "scripts": {
     "start": "node --experimental-strip-types --no-warnings src/index.ts",
     "dev": "node --watch --experimental-strip-types --no-warnings src/index.ts",
@@ -11,14 +11,16 @@
     "typecheck": "tsc --noEmit"
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.6"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",
-    "hono": "^4.13.18"
+    "hono": "^4.13.18",
+    "mongodb": "^7.9.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "mongodb-memory-server": "^11.3.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   },

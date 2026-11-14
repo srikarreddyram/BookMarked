@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../server/src/app.ts";
-import { openDb } from "../server/src/db.ts";
+import { freshStore } from "../server/tests/mongo.ts";
 import { setDb } from "../src/lib/db";
 import { addNote, addToLibrary, saveReview, setRating, setStatus } from "../src/lib/repo/library";
 import { addToList, createList, updateList } from "../src/lib/repo/lists";
@@ -9,8 +9,8 @@ import { nodeDb, seedCatalogue } from "./helpers";
 
 const SERVER = "http://bookmarked.test";
 
-function installServer() {
-  const app = createApp(openDb(":memory:"));
+async function installServer() {
+  const app = createApp(await freshStore());
   setFetcher(((input: RequestInfo | URL, init?: RequestInit) => app.request(String(input).replace(SERVER, ""), init)) as typeof fetch);
 }
 

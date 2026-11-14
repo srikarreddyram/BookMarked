@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { canSee, createApp } from "../src/app.ts";
-import { openDb } from "../src/db.ts";
+import { freshStore } from "./mongo.ts";
 
 let app: ReturnType<typeof createApp>;
 let ip = 0;
 
-beforeEach(() => {
-  app = createApp(openDb(":memory:"));
+beforeEach(async () => {
+  app = createApp(await freshStore());
 });
 
 async function call(method: string, path: string, opts: { token?: string; body?: unknown; ip?: string } = {}) {
@@ -59,13 +59,14 @@ describe("accounts", () => {
   });
 
   it("stores only hashed passwords and session tokens", async () => {
-    const db = openDb(":memory:");
-    app = createApp(db);
+    const store = await freshStore();
+    app = createApp(store);
     const token = await signup("ann");
-    const row = db.prepare("SELECT password_hash FROM users").get() as { password_hash: string };
+    const row = (await store.users.findOne({}))!;
     expect(row.password_hash.startsWith("scrypt$")).toBe(true);
     expect(row.password_hash).not.toContain("correct horse");
-    expect(db.prepare("SELECT token_hash FROM sessions").get()).not.toEqual({ token_hash: token });
+    expect(await store.sessions.findOne({ _id: token })).toBeNull(); // only the hash is stored
+    expect(await store.sessions.countDocuments({})).toBe(1);
   });
 
   it("rate-limits repeated login attempts", async () => {
@@ -76,18 +77,19 @@ describe("accounts", () => {
   });
 
   it("deleting the account removes every server-side row", async () => {
-    const db = openDb(":memory:");
-    app = createApp(db);
+    const store = await freshStore();
+    app = createApp(store);
     const ta = await signup("ann");
     const tb = await signup("bob");
     await befriend("ann", ta, "bob", tb);
     await call("POST", "/sync", { token: ta, body: { books: [book("OL1W", "read")], reviews: [{ client_id: "r1", book_key: "OL1W", book_title: "T", body: "x", review_date: "2026-01-01", visibility: "friends", updated_at: "x" }] } });
     expect((await call("DELETE", "/me", { token: ta, body: { password: "wrong" } })).status).toBe(403);
     expect((await call("DELETE", "/me", { token: ta, body: { password: "correct horse battery" } })).status).toBe(200);
-    for (const t of ["books", "reviews", "events", "sessions", "friends"]) {
-      const n = (db.prepare(`SELECT count(*) AS n FROM ${t} WHERE ${t === "friends" ? "user_id" : "user_id"} = 1`).get() as { n: number }).n;
-      expect(n, t).toBe(0);
+    for (const coll of [store.books, store.reviews, store.events, store.sessions, store.vault] as const) {
+      expect(await (coll as typeof store.books).countDocuments({ user_id: 1 })).toBe(0);
     }
+    expect(await store.friends.countDocuments({ $or: [{ user_id: 1 }, { friend_id: 1 }] })).toBe(0);
+    expect(await store.users.countDocuments({ _id: 1 })).toBe(0);
     expect((await call("GET", "/friends", { token: tb })).json).toEqual([]);
   });
 });

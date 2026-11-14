@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../server/src/app.ts";
-import { openDb } from "../server/src/db.ts";
+import { freshStore } from "../server/tests/mongo.ts";
 import { setDb, type Db } from "../src/lib/db";
 import { createManualWork } from "../src/lib/repo/catalogue";
 import {
@@ -15,8 +15,8 @@ import { nodeDb, seedCatalogue } from "./helpers";
 const SERVER = "http://vault.test";
 type Device = ReturnType<typeof nodeDb>;
 
-beforeEach(() => {
-  const app = createApp(openDb(":memory:"));
+beforeEach(async () => {
+  const app = createApp(await freshStore());
   setFetcher(((input: RequestInfo | URL, init?: RequestInit) => app.request(String(input).replace(SERVER, ""), init)) as typeof fetch);
 });
 

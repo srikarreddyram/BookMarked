@@ -67,7 +67,7 @@ Also included:
 
 Bookmarked works fully without an account. To follow friends, everyone signs in to the **same** Bookmarked server:
 
-1. Someone hosts the server. It's a single small process; see [server/README.md](server/README.md) for Fly.io or Docker.
+1. Someone hosts the server: one click on Render with a free MongoDB Atlas database (see [server/README.md](server/README.md)).
 2. In the app: **Settings → Account & friends**, enter the server address and create an account.
 3. **Friends → Find people**, add each other by username, and accept under **Requests**.
 
@@ -114,7 +114,7 @@ GOOGLE_BOOKS_API_KEY=… uv run bookmarked-import google --limit 1000
 └───────────────┬───────────────────────────────────────────┬───────────────┘
                 │ same schema                               │ optional HTTPS sync
 ┌───────────────┴──────────────────┐        ┌───────────────┴───────────────┐
-│ importer/ (Python)               │        │ server/ (Node, Hono, SQLite)  │
+│ importer/ (Python)               │        │ server/ (Node, Hono, MongoDB) │
 │ Open Library dumps + search API, │        │ accounts, friends, privacy-   │
 │ Wikidata, Commons, Google Books  │        │ checked feed, snapshot sync   │
 └──────────────────────────────────┘        └───────────────────────────────┘
@@ -126,7 +126,7 @@ GOOGLE_BOOKS_API_KEY=… uv run bookmarked-import google --limit 1000
 | [`src-tauri/`](src-tauri) | Rust core: database, migrations, backups, image cache, catalogue seeding |
 | [`db/migrations/`](db/migrations) | The schema: one source of truth for the app, importer and tests |
 | [`importer/`](importer) | Catalogue pipeline: curation, extraction, enrichment, quality report |
-| [`server/`](server) | Optional accounts and social service |
+| [`server/`](server) | Optional accounts, friends and library-sync service (Render + MongoDB) |
 | [`tests/`](tests) | Data-layer tests on real SQLite with the shipped migrations |
 | [`docs/`](docs) | [PRD](docs/PRD.md), [benchmarks](docs/BENCHMARKS.md), [catalogue report](docs/import-report.md) |
 
