@@ -216,7 +216,8 @@ export async function applyChanges(changes: VaultChange[]): Promise<{ applied: n
         sql: `UPDATE shelf_books SET uid = ? || substr(uid, instr(uid, '/')) WHERE shelf_id = (SELECT id FROM shelves WHERE name = ? COLLATE NOCASE AND uid != ?)`,
         params: [c.uid, (d.name as string) ?? "", c.uid],
       });
-      stmts.push({ sql: `UPDATE shelves SET uid = ? WHERE name = ? COLLATE NOCASE AND uid != ?`, params: [c.uid, (d.name as string) ?? "", c.uid] });
+      // A folded shelf takes the winner's data outright (updated_at cleared so the upsert below applies).
+      stmts.push({ sql: `UPDATE shelves SET uid = ?, updated_at = '' WHERE name = ? COLLATE NOCASE AND uid != ?`, params: [c.uid, (d.name as string) ?? "", c.uid] });
     }
     const updates = cols.filter((k) => k !== "uid").map((k) => `${k} = excluded.${k}`);
     stmts.push({
