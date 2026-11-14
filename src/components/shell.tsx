@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { BarChart3, CalendarDays, MoreHorizontal, Users, Home, Library, ListOrdered, Search, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, MoreHorizontal, Plus, Users, Home, Library, ListOrdered, Search, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { firstAuthor } from "../lib/format";
@@ -7,9 +7,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useDbQuery } from "../lib/hooks";
 import { isAndroid } from "../lib/platform";
 import { getAccount, social } from "../lib/social";
-import { currentlyReading, libraryCounts } from "../lib/repo/library";
+import { libraryCounts } from "../lib/repo/library";
 import { recentSearches, recordSearch, suggest } from "../lib/repo/search";
 import { Cover, Portrait, ScrollParentProvider, Stars } from "./book";
+import { Avatar } from "./social";
 import { cn, Dialog, Kbd } from "./ui";
 
 const NAV = [
@@ -22,96 +23,76 @@ const NAV = [
   { to: "/stats", label: "Statistics", icon: BarChart3, key: "7" },
 ];
 
-function NowReading() {
-  const q = useDbQuery(["home", "reading"], currentlyReading);
-  const b = q.data?.[0];
-  if (!b) return <div className="mt-auto" />;
-  const p = b.total_pages ? Math.min(100, Math.round((b.current_page / b.total_pages) * 100)) : 0;
+/** Desktop navigation: a single top bar, catalogue-site style. */
+function TopBar({ onSearch }: { onSearch: () => void }) {
+  const account = useQuery({ queryKey: ["account"], queryFn: getAccount });
+  const requests = useQuery({ queryKey: ["social", "requests"], queryFn: social.requests, enabled: !!account.data, refetchInterval: 120_000, retry: false });
+  const counts = useDbQuery(["library-counts"], libraryCounts);
+  const user = account.data?.user;
   return (
-    <Link to={`/book/${b.id}`} className="group mx-3 mb-3 mt-auto flex gap-3 rounded-sm p-2 hover:bg-hover">
-      <div className="w-10 shrink-0">
-        <Cover coverId={b.primary_cover_id} title={b.title} size="S" />
-      </div>
-      <div className="min-w-0 flex-1 pt-0.5">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Now reading</div>
-        <div className="mt-0.5 line-clamp-2 font-serif text-[13.5px] leading-tight text-soft group-hover:text-ink">{b.title}</div>
-        <div className="mt-1.5 h-[2px] bg-line">
-          <div className="h-full bg-accent" style={{ width: `${p}%` }} />
+    <header
+      className="titlebar-drag sticky top-0 z-30 hidden border-b border-line bg-bg/92 backdrop-blur md:block"
+      // Leave room for the macOS traffic lights when the window is narrow.
+      style={{ paddingLeft: "max(0px, calc(78px - (100vw - 1180px) / 2))" }}
+    >
+      <div className="mx-auto flex h-[58px] max-w-[1180px] items-center gap-7 px-8">
+        <Link to="/" className="no-drag flex items-center gap-2" aria-label="Bookmarked home">
+          <svg width="13" height="18" viewBox="0 0 16 22" aria-hidden>
+            <path d="M1 1h14v20l-7-5.2L1 21z" fill="var(--accent)" />
+          </svg>
+          <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">bookmarked</span>
+        </Link>
+        <nav className="no-drag flex items-center gap-5 text-[13px] font-medium">
+          {NAV.filter((n) => n.to !== "/search").map(({ to, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) => cn("relative py-[19px] transition-colors", isActive ? "text-ink" : "text-muted hover:text-ink")}
+            >
+              {({ isActive }) => (
+                <>
+                  {label === "Statistics" ? "Stats" : label}
+                  {to === "/friends" && requests.data?.incoming.length ? <span className="absolute -right-2 top-[15px] h-1.5 w-1.5 rounded-full bg-accent" /> : null}
+                  {to === "/library" && counts.data?.reading ? <span className="tabular ml-1 text-[11px] text-faint">{counts.data.reading}</span> : null}
+                  {isActive && <span className="absolute inset-x-0 bottom-0 h-[2px] bg-accent" />}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="no-drag ml-auto flex items-center gap-2.5">
+          <button onClick={onSearch} className="flex h-8 w-52 items-center gap-2 rounded-full bg-elev-2 px-3 text-left text-[12.5px] text-faint hover:text-muted lg:w-64">
+            <Search size={13} />
+            <span className="flex-1">Search books, authors</span>
+            <Kbd>⌘K</Kbd>
+          </button>
+          <button onClick={onSearch} className="flex h-8 items-center gap-1 rounded-full bg-accent px-3.5 text-[12.5px] font-semibold text-accent-ink hover:bg-accent-strong">
+            <Plus size={14} strokeWidth={2.5} /> Log
+          </button>
+          <NavLink to="/settings" aria-label="Settings & account" className="ml-1 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-ink">
+            {user ? <Avatar name={user.display_name} username={user.username} size={28} /> : <Settings size={17} strokeWidth={1.7} />}
+          </NavLink>
         </div>
       </div>
-    </Link>
+    </header>
   );
 }
 
-function Sidebar({ onSearch }: { onSearch: () => void }) {
-  const counts = useDbQuery(["library-counts"], libraryCounts);
-  const account = useQuery({ queryKey: ["account"], queryFn: getAccount });
-  const requests = useQuery({ queryKey: ["social", "requests"], queryFn: social.requests, enabled: !!account.data, refetchInterval: 120_000, retry: false });
+/** Phone header: wordmark and search. */
+function MobileTop({ onSearch }: { onSearch: () => void }) {
   return (
-    <aside className="flex w-[212px] shrink-0 flex-col border-r border-line bg-bg">
-      <div className="titlebar-drag h-12 shrink-0" />
-      <div className="px-5 pb-7">
-        <div className="flex items-center gap-2.5">
-          <svg width="16" height="22" viewBox="0 0 16 22" aria-hidden className="shrink-0">
-            <path d="M1 1h14v20l-7-5.2L1 21z" fill="var(--accent)" />
-          </svg>
-          <div className="font-serif text-[23px] italic leading-none tracking-[-0.01em] text-ink">Bookmarked</div>
-        </div>
-        <div className="mt-1.5 text-[10.5px] uppercase tracking-[0.16em] text-faint">A personal library</div>
-      </div>
-      <button
-        onClick={onSearch}
-        className="mx-3 mb-5 flex h-8 items-center gap-2 rounded-sm border border-line px-2.5 text-left text-[12.5px] text-faint hover:border-line-strong hover:text-muted"
-      >
-        <Search size={13} />
-        <span className="flex-1">Find a book</span>
-        <Kbd>⌘K</Kbd>
+    <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg/95 px-4 backdrop-blur md:hidden" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <Link to="/" className="flex h-12 items-center gap-2">
+        <svg width="12" height="17" viewBox="0 0 16 22" aria-hidden>
+          <path d="M1 1h14v20l-7-5.2L1 21z" fill="var(--accent)" />
+        </svg>
+        <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">bookmarked</span>
+      </Link>
+      <button onClick={onSearch} aria-label="Search" className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-muted">
+        <Search size={19} />
       </button>
-      <nav className="flex flex-col px-3">
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/"}
-            className={({ isActive }) =>
-              cn(
-                "group relative flex h-8 items-center gap-3 rounded-sm px-2.5 text-[13.5px] transition-colors",
-                isActive ? "text-ink" : "text-muted hover:text-soft",
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span className={cn("absolute -left-3 top-1.5 bottom-1.5 w-[2px]", isActive ? "bg-accent" : "bg-transparent")} />
-                <Icon size={15} strokeWidth={1.6} />
-                {label}
-                {to === "/friends" && requests.data?.incoming.length ? (
-                  <span className="tabular ml-auto rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-accent-ink" title="Friend requests">
-                    {requests.data.incoming.length}
-                  </span>
-                ) : null}
-                {to === "/library" && counts.data?.reading ? (
-                  <span className="tabular ml-auto text-[11px] text-faint" title="Currently reading">
-                    {counts.data.reading}
-                  </span>
-                ) : null}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-      <NowReading />
-      <div className="px-3 pb-4">
-        <NavLink
-          to="/settings"
-          className={({ isActive }) =>
-            cn("flex h-8 items-center gap-3 rounded-sm px-2.5 text-[13px]", isActive ? "text-ink" : "text-faint hover:text-muted")
-          }
-        >
-          <Settings size={14} strokeWidth={1.6} /> Settings & data
-        </NavLink>
-      </div>
-    </aside>
+    </header>
   );
 }
 
@@ -363,15 +344,12 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-full">
-      <div className="hidden md:flex">
-        <Sidebar onSearch={() => setPalette(true)} />
-      </div>
       <main ref={scrollRef} id="main-scroll" className="scroll-area relative flex-1">
+        <TopBar onSearch={() => setPalette(true)} />
+        <MobileTop onSearch={() => setPalette(true)} />
         <div id="page-backdrop" className="pointer-events-none absolute inset-x-0 top-0 z-0" />
-        <div className="titlebar-drag sticky top-0 z-10 hidden h-8 md:block" />
-        <div className="sticky top-0 z-10 md:hidden" style={{ height: "env(safe-area-inset-top)" }} />
         <ScrollParentProvider value={scrollEl}>
-          <div className="relative z-[1] mx-auto max-w-[1240px] px-4 pb-[calc(106px+env(safe-area-inset-bottom))] pt-3 md:px-12 md:pb-24 md:pt-4">{children}</div>
+          <div className="relative z-[1] mx-auto max-w-[1180px] px-4 pb-[calc(106px+env(safe-area-inset-bottom))] pt-5 md:px-8 md:pb-24 md:pt-8">{children}</div>
         </ScrollParentProvider>
       </main>
       <TabBar onSearch={() => setPalette(true)} />

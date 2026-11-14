@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, MessageSquareText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, MessageSquareText, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Cover, Stars } from "../components/book";
@@ -11,10 +11,10 @@ export default function Diary() {
   const [view, setView] = useState<"timeline" | "calendar">("timeline");
   const years = useDbQuery(["diary-years"], diaryYears);
   const [year, setYear] = useState<number | 0>(0);
-  const [sessions, setSessions] = useState(true);
+  const [sessions, setSessions] = useState(false);
   return (
     <div className="fade-in">
-      <PageHeader title="Diary" sub="Every start, finish and session you've recorded, newest first.">
+      <PageHeader title="Diary">
         {view === "timeline" && (
           <>
             <Select
@@ -23,7 +23,7 @@ export default function Diary() {
               onChange={setYear}
               options={[{ value: 0, label: "All years" }, ...(years.data ?? []).map((y) => ({ value: y, label: String(y) }))]}
             />
-            <Select aria-label="Show" value={sessions ? 1 : 0} onChange={(v) => setSessions(!!v)} options={[{ value: 1, label: "With sessions" }, { value: 0, label: "Finishes & starts only" }]} />
+            <Select aria-label="Show" value={sessions ? 1 : 0} onChange={(v) => setSessions(!!v)} options={[{ value: 0, label: "Finished books" }, { value: 1, label: "Everything (starts & sessions)" }]} />
           </>
         )}
       </PageHeader>
@@ -33,67 +33,83 @@ export default function Diary() {
   );
 }
 
-const KIND_LABEL: Record<DiaryEntry["kind"], string> = { finished: "Finished", started: "Started", dnf: "Abandoned", session: "Read" };
+const KIND_LABEL: Record<DiaryEntry["kind"], string> = { finished: "Finished", started: "Started", dnf: "Abandoned", session: "Session" };
 
+/** The reading log: one row per entry, a month block on the left like a paper diary. */
 function Timeline({ year, sessions }: { year: number | null; sessions: boolean }) {
   const q = useDbQuery(["diary", year, sessions], () => diary({ year, includeSessions: sessions }));
-  const groups = useMemo(() => {
-    const out: { key: string; label: string; entries: DiaryEntry[] }[] = [];
-    for (const e of q.data ?? []) {
-      const key = !e.date || e.precision === "unknown" ? "undated" : e.precision === "year" ? e.date.slice(0, 4) : e.date.slice(0, 7);
-      const label =
-        key === "undated" ? "Date unknown" : key.length === 4 ? `${key}, month unknown` : `${monthName(Number(key.slice(5, 7)))} ${key.slice(0, 4)}`;
-      let g = out.at(-1);
-      if (!g || g.key !== key) out.push((g = { key, label, entries: [] }));
-      g.entries.push(e);
-    }
-    return out;
-  }, [q.data]);
-
-  if (q.data && !q.data.length) return <Empty>Nothing recorded yet. Finish a book or log a session and it will appear here.</Empty>;
+  const rows = useMemo(() => (q.data ?? []).filter((e) => sessions || e.kind === "finished" || e.kind === "dnf"), [q.data, sessions]);
+  if (q.data && !rows.length) return <Empty>Nothing logged yet. Finish a book and it appears here.</Empty>;
+  let prevMonth = "";
   return (
-    <div>
-      {groups.map((g) => (
-        <section key={g.key} className="mb-10">
-          <h2 className="display mb-2 border-b border-line pb-2 text-[26px]">{g.label}</h2>
-          <ul>
-            {g.entries.map((e, i) => (
-              <li key={i} className={cn("flex items-center gap-5 border-b border-line", e.kind === "session" ? "py-2" : "py-3")}>
-                <span className="tabular w-8 text-right font-serif text-[22px] text-faint">
-                  {e.precision === "day" && e.date ? Number(e.date.slice(8, 10)) : ""}
-                </span>
-                <span className={cn("label hidden w-20 sm:inline", e.kind === "finished" && "text-accent", e.kind === "dnf" && "text-danger")}>{KIND_LABEL[e.kind]}</span>
-                {e.kind !== "session" ? (
-                  <Link to={`/book/${e.work_id}`} className="w-9 shrink-0">
+    <table className="w-full border-collapse text-left">
+      <thead>
+        <tr className="label border-b border-line text-[10.5px]">
+          <th className="w-[72px] py-2 font-semibold">Month</th>
+          <th className="w-10 font-semibold">Day</th>
+          <th className="font-semibold">Book</th>
+          <th className="hidden w-[96px] font-semibold sm:table-cell">Rating</th>
+          <th className="w-8 text-center font-semibold" title="Favourite">♥</th>
+          <th className="hidden w-8 text-center font-semibold sm:table-cell" title="Re-read">↻</th>
+          <th className="hidden w-8 text-center font-semibold sm:table-cell" title="Review">✎</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((e, i) => {
+          const monthKey = !e.date || e.precision === "unknown" ? "?" : e.precision === "year" ? e.date.slice(0, 4) : e.date.slice(0, 7);
+          const showMonth = monthKey !== prevMonth;
+          prevMonth = monthKey;
+          const muted = e.kind !== "finished";
+          return (
+            <tr key={i} className={cn("group border-b border-line hover:bg-hover/40", showMonth && i > 0 && "border-t border-t-line-strong")}>
+              <td className="align-top">
+                {showMonth && (
+                  <div className="my-2.5 w-[56px] rounded-[3px] bg-elev-2 py-1 text-center leading-tight">
+                    {monthKey === "?" ? (
+                      <span className="text-[11px] text-faint">Undated</span>
+                    ) : monthKey.length === 4 ? (
+                      <span className="tabular text-[13px] font-semibold text-soft">{monthKey}</span>
+                    ) : (
+                      <>
+                        <div className="text-[10.5px] font-semibold uppercase text-faint">{monthName(Number(monthKey.slice(5, 7)), true)}</div>
+                        <div className="tabular text-[13px] font-semibold text-soft">{monthKey.slice(0, 4)}</div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </td>
+              <td className="tabular align-middle text-[18px] font-semibold text-muted">{e.precision === "day" && e.date ? Number(e.date.slice(8, 10)) : ""}</td>
+              <td className="py-2">
+                <div className="flex items-center gap-3">
+                  <Link to={`/book/${e.work_id}`} className={cn("poster w-8 shrink-0", e.kind === "session" && "opacity-60")}>
                     <Cover coverId={e.primary_cover_id} title={e.title} size="S" />
                   </Link>
-                ) : (
-                  <span className="w-9 shrink-0" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <Link to={`/book/${e.work_id}`} className={cn("truncate font-serif text-ink hover:underline", e.kind === "session" ? "text-[14.5px] text-soft" : "text-[17px]")}>
-                    {e.title}
-                  </Link>
-                  {e.kind !== "session" && <div className="truncate text-[12px] text-muted">{firstAuthor(e.authors)}</div>}
-                  {e.kind === "session" && e.notes && <div className="truncate font-serif text-[13px] italic text-muted">{e.notes}</div>}
+                  <div className="min-w-0">
+                    <Link to={`/book/${e.work_id}`} className={cn("block truncate text-[14px] font-semibold hover:text-accent-strong", muted ? "text-muted" : "text-ink")}>
+                      {e.title}
+                    </Link>
+                    <div className="truncate text-[11.5px] text-faint">
+                      {e.kind !== "finished" && <span className={cn("mr-1.5", e.kind === "dnf" && "text-danger")}>{KIND_LABEL[e.kind]}</span>}
+                      {e.kind === "session" ? [e.pages && `${e.pages} pages`, e.minutes && `${e.minutes} min`].filter(Boolean).join(" · ") : firstAuthor(e.authors)}
+                    </div>
+                  </div>
                 </div>
-                {e.kind === "session" ? (
-                  <span className="tabular text-[12px] text-faint">
-                    {e.pages ? `${e.pages} pages` : ""}
-                    {e.minutes ? ` · ${e.minutes} min` : ""}
-                  </span>
-                ) : (
-                  <>
-                    {e.has_review > 0 && e.kind === "finished" && <MessageSquareText size={13} className="text-faint" aria-label="Reviewed" />}
-                    <span className="w-20 text-right">{e.kind === "finished" && <Stars value={e.rating} size={11} />}</span>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+              </td>
+              <td className="hidden sm:table-cell">{e.kind === "finished" && <Stars value={e.rating} size={11} />}</td>
+              <td className="text-center">{e.kind === "finished" && e.liked ? <Heart size={11} className="inline fill-danger text-danger" /> : null}</td>
+              <td className="hidden text-center sm:table-cell">{e.reread > 0 ? <RotateCcw size={11} className="inline text-muted" /> : null}</td>
+              <td className="hidden text-center sm:table-cell">
+                {e.has_review > 0 && e.kind === "finished" ? (
+                  <Link to={`/book/${e.work_id}`} aria-label="Read review">
+                    <MessageSquareText size={12} className="inline text-muted hover:text-ink" />
+                  </Link>
+                ) : null}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 

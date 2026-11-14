@@ -133,7 +133,7 @@ export default function LibraryPage() {
           </Empty>
         )
       ) : view === "grid" ? (
-        <VirtualGrid works={rows.data ?? []} min={window.innerWidth < 768 ? 100 : 128} gap={window.innerWidth < 768 ? 14 : 22} />
+        <VirtualGrid works={rows.data ?? []} min={window.innerWidth < 768 ? 88 : 104} gap={window.innerWidth < 768 ? 10 : 14} />
       ) : view === "list" ? (
         <VirtualList rows={rows.data ?? []} />
       ) : (

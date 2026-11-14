@@ -15,9 +15,11 @@ export interface DiaryEntry {
   notes: string | null;
   read_id: number | null;
   has_review: number;
+  liked: number;
+  reread: number;
 }
 
-const BASE = `w.id AS work_id, w.title, w.primary_cover_id, pr.rating,
+const BASE = `w.id AS work_id, w.title, w.primary_cover_id, pr.rating, pb.is_favourite AS liked,
   (SELECT group_concat(a.name, ' ; ') FROM work_authors wa JOIN authors a ON a.id = wa.author_id WHERE wa.work_id = w.id) AS authors,
   (SELECT count(*) FROM personal_reviews rv WHERE rv.personal_book_id = pb.id) AS has_review`;
 const JOIN = `JOIN personal_books pb ON pb.id = x.personal_book_id JOIN works w ON w.id = pb.work_id
@@ -28,16 +30,17 @@ export async function diary(opts: { year?: number | null; includeSessions?: bool
   const yearFilter = (col: string) => (opts.year ? ` AND substr(${col}, 1, 4) = '${Number(opts.year)}'` : "");
   const parts = [
     `SELECT CASE x.status WHEN 'dnf' THEN 'dnf' ELSE 'finished' END AS kind, x.finish_date AS date,
-            x.finish_date_precision AS precision, ${BASE}, NULL AS pages, NULL AS minutes, NULL AS notes, x.id AS read_id
+            x.finish_date_precision AS precision, ${BASE}, NULL AS pages, NULL AS minutes, NULL AS notes, x.id AS read_id,
+            (SELECT count(*) FROM reads r2 WHERE r2.personal_book_id = x.personal_book_id AND r2.status = 'read' AND r2.id < x.id) AS reread
      FROM reads x ${JOIN} WHERE x.status IN ('read', 'dnf')${yearFilter("x.finish_date")}`,
     `SELECT 'started' AS kind, x.start_date AS date, x.start_date_precision AS precision, ${BASE},
-            NULL, NULL, NULL, x.id FROM reads x ${JOIN}
+            NULL, NULL, NULL, x.id, 0 FROM reads x ${JOIN}
      WHERE x.start_date IS NOT NULL AND x.start_date_precision != 'unknown'${yearFilter("x.start_date")}`,
   ];
   if (opts.includeSessions !== false) {
     parts.push(
       `SELECT 'session' AS kind, x.session_date AS date, 'day' AS precision, ${BASE},
-              x.pages_read, x.duration_minutes, x.notes, NULL FROM reading_sessions x ${JOIN}
+              x.pages_read, x.duration_minutes, x.notes, NULL, 0 FROM reading_sessions x ${JOIN}
        WHERE 1${yearFilter("x.session_date")}`,
     );
   }

@@ -1,415 +1,441 @@
-import { ArrowDown, ArrowUp, Check } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Check, Heart, MessageSquareText, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Backdrop } from "../components/backdrop";
-import { Cover, Portrait, Shelf, Stars } from "../components/book";
-import { Heatmap } from "../components/heatmap";
+import { Cover, CoverRow, Portrait, Stars } from "../components/book";
+import { Avatar } from "../components/social";
 import { Button, Checkbox, cn, Dialog, Empty, Input, Section } from "../components/ui";
-import { firstAuthor, fmtNum, pct } from "../lib/format";
+import { firstAuthor, fmtDate, fmtNum, pct } from "../lib/format";
 import { useDbMutation, useDbQuery } from "../lib/hooks";
 import { catalogueCounts, discoveryShelf } from "../lib/repo/catalogue";
-import { activitySince } from "../lib/repo/diary";
-import { createList } from "../lib/repo/lists";
-import {
-  currentlyReading, libraryQuery, recentlyAdded, recentlyFinished, recentReviews, setStatus, updateProgress, type LibraryRow,
-} from "../lib/repo/library";
+import { currentlyReading, libraryQuery, recentlyAdded, recentlyFinished, recentReviews, setStatus, updateProgress, type LibraryRow } from "../lib/repo/library";
+import { lists } from "../lib/repo/lists";
 import { DASHBOARD_LABEL, DEFAULT_DASHBOARD, getGoal, getSetting, setGoal, setSetting, withAllSections, type DashboardSection } from "../lib/repo/settings";
-import { distributions, favouriteAuthors, favouriteGenres, yearStats } from "../lib/repo/stats";
-import { useCoverTone } from "../lib/tone";
+import { distributions, favouriteAuthors, favouriteGenres, generalStats, yearStats } from "../lib/repo/stats";
+import { getAccount, social, workIdForKey, type FeedEvent } from "../lib/social";
 
 const YEAR = new Date().getFullYear();
 
 export default function Home() {
-  const nav = useNavigate();
   const layout = useDbQuery(["setting", "dashboard"], async () => withAllSections(await getSetting("dashboard", DEFAULT_DASHBOARD)));
   const reading = useDbQuery(["home", "reading"], currentlyReading);
   const finished = useDbQuery(["home", "finished"], () => recentlyFinished(12));
-  const year = useDbQuery(["year-stats", YEAR], () => yearStats(YEAR));
-  const counts = useDbQuery(["catalogue-counts"], catalogueCounts);
+  const account = useQuery({ queryKey: ["account"], queryFn: getAccount });
   const [customise, setCustomise] = useState(false);
-  const newList = useDbMutation(() => createList("Untitled list"));
+  const empty = reading.data && finished.data && !reading.data.length && !finished.data.length;
+  const visible = new Set((layout.data ?? DEFAULT_DASHBOARD).filter((s) => s.visible).map((s) => s.id));
+  const name = account.data?.user.display_name?.split(" ")[0];
 
-  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const empty = layout.data && reading.data && finished.data && !reading.data.length && !finished.data.length;
-  const heroBook = reading.data?.[0] ?? finished.data?.[0];
-  const sections = layout.data?.filter((s) => s.visible) ?? [];
+  if (empty) return <Welcome />;
 
   return (
-    <div className="fade-in">
-      <Backdrop coverId={heroBook?.primary_cover_id} height={640} />
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-[12.5px] text-muted">
-        <span className="label text-soft">{today}</span>
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 md:ml-auto md:gap-x-5">
-          <QuickAction onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}>Add a book</QuickAction>
-          <QuickAction onClick={() => nav("/library?status=read")}>Write a review</QuickAction>
-          <QuickAction onClick={async () => nav(`/lists/${await newList.mutateAsync(undefined)}`)}>New list</QuickAction>
-          <QuickAction onClick={() => nav("/library")}>Library</QuickAction>
-          <button onClick={() => setCustomise(true)} className="text-faint hover:text-muted">
-            Customise
+    <div className="fade-in grid grid-cols-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="min-w-0">
+        <p className="mb-8 text-[15px] text-muted">
+          Welcome back{name ? <>, <span className="text-ink">{name}</span></> : null}. Here's your reading.
+          <button onClick={() => setCustomise(true)} className="ml-3 inline-flex translate-y-0.5 text-faint hover:text-muted" aria-label="Customise Home">
+            <Settings2 size={14} />
           </button>
-        </nav>
+        </p>
+        {visible.has("reading") && <ReadingNow rows={reading.data} />}
+        {visible.has("finished") && (
+          <Section title="Recently finished" action={{ label: "Diary", to: "/diary" }}>
+            <CoverRow oneRow works={finished.data} empty={<Empty>Books you finish appear here.</Empty>} />
+          </Section>
+        )}
+        {account.data && <FriendsRow />}
+        {visible.has("reviews") && <ReviewLog />}
+        {visible.has("upnext") && <UpNext />}
+        {visible.has("added") && <Added />}
       </div>
-
-      {empty ? (
-        <Welcome works={counts.data?.works ?? 0} />
-      ) : (
-        <>
-          {sections[0]?.id === "reading" || !sections.length ? null : <div className="h-10" />}
-          {sections.map((s) => (
-            <HomeSection key={s.id} id={s.id} reading={reading.data} finishedFallback={finished.data?.[0]} yearBooks={year.data?.books ?? 0} />
-          ))}
-        </>
-      )}
-
+      <aside className="space-y-9 border-line lg:border-l lg:pl-10">
+        <ProfileCard />
+        {visible.has("goal") && <Goal />}
+        <RatingsHistogram />
+        <DiaryMini />
+        {visible.has("authors") && <AuthorsMini />}
+        {visible.has("genres") && <GenresMini />}
+      </aside>
       <CustomiseDialog open={customise} onOpenChange={setCustomise} layout={layout.data ?? DEFAULT_DASHBOARD} />
     </div>
   );
 }
 
-function QuickAction({ children, onClick }: { children: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="text-soft underline decoration-white/20 underline-offset-4 hover:text-ink hover:decoration-white/60">
-      {children}
-    </button>
-  );
-}
+// ───────────── empty library ─────────────
 
-function Welcome({ works }: { works: number }) {
-  const classics = useDbQuery(["discovery", "popular-classics", 16], () => discoveryShelf("popular-classics", 16));
+function Welcome() {
+  const counts = useDbQuery(["catalogue-counts"], catalogueCounts);
+  const classics = useDbQuery(["discovery", "popular-classics", 24], () => discoveryShelf("popular-classics", 24));
+  const mystery = useDbQuery(["discovery", "essential-mystery", 12], () => discoveryShelf("essential-mystery", 12));
   return (
-    <>
-      <header className="pb-14 pt-24">
-        <h1 className="display max-w-[880px] text-[44px] leading-[0.98] md:text-[72px]">A library of your own.</h1>
-        <p className="prose-literary mt-6 max-w-[620px] text-[19px]">
-          {fmtNum(works)} books, searchable offline. Mark what you've read and what you want to, rate in half-stars, review, keep a diary
-          of every reading, and see your year take shape.
+    <div className="fade-in">
+      <div className="mb-10 max-w-[640px]">
+        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] md:text-[38px]">Track the books you read. Save the ones you want to.</h1>
+        <p className="mt-3 text-[15px] text-muted">
+          {counts.data ? fmtNum(counts.data.works) : "15,500"} books are already here and work offline. Hover a cover to mark it read, favourite it or
+          save it for later.
         </p>
-        <Button variant="primary" className="mt-8 h-10 px-5 text-[14px]" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}>
-          Find your first book
+        <Button variant="primary" className="mt-5 h-9" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}>
+          Find a book
         </Button>
-      </header>
-      <Section title="Start with a classic" action={{ label: "Browse everything", to: "/search" }}>
-        <Shelf works={classics.data} />
+      </div>
+      <Section title="Popular classics" action={{ label: "More", to: "/search?shelf=popular-classics" }}>
+        <CoverRow works={classics.data} />
       </Section>
-    </>
-  );
-}
-
-function HomeSection({ id, reading, finishedFallback, yearBooks }: { id: DashboardSection; reading: LibraryRow[] | undefined; finishedFallback?: LibraryRow; yearBooks: number }) {
-  switch (id) {
-    case "reading":
-      return <Hero reading={reading} fallback={finishedFallback} yearBooks={yearBooks} />;
-    case "goal":
-      return <Numbers />;
-    case "snapshot":
-      return <Activity />;
-    case "finished":
-      return <Finished />;
-    case "upnext":
-      return <UpNext />;
-    case "added":
-      return <Added />;
-    case "reviews":
-      return <Reviews />;
-    case "authors":
-      return <Authors />;
-    case "genres":
-      return <Genres />;
-  }
-}
-
-// ───────────── Hero ─────────────
-
-function Hero({ reading, fallback, yearBooks }: { reading: LibraryRow[] | undefined; fallback?: LibraryRow; yearBooks: number }) {
-  const book = reading?.[0];
-  const tone = useCoverTone(book?.primary_cover_id ?? fallback?.primary_cover_id);
-  if (!reading) return <div className="h-[420px]" />;
-  if (!book) {
-    return (
-      <section className="pb-16 pt-20">
-        <div className="label mb-4" style={{ color: tone?.bright }}>
-          Nothing on the go
-        </div>
-        <h1 className="display max-w-[900px] text-[38px] leading-[1] md:text-[64px]">
-          {yearBooks} {yearBooks === 1 ? "book" : "books"} finished in {YEAR}.
-        </h1>
-        {fallback && (
-          <p className="prose-literary mt-4 text-[19px]">
-            Last finished: <Link to={`/book/${fallback.id}`} className="italic text-ink hover:underline">{fallback.title}</Link>. What's next?
-          </p>
-        )}
-      </section>
-    );
-  }
-  return (
-    <section className="grid grid-cols-[118px_minmax(0,1fr)] items-end gap-5 pb-10 pt-8 md:grid-cols-[230px_minmax(0,1fr)] md:gap-12 md:pb-16 md:pt-14">
-      <Link to={`/book/${book.id}`} className="cover-hover block">
-        <Cover coverId={book.primary_cover_id} title={book.title} author={firstAuthor(book.authors)} size="L" />
-      </Link>
-      <div className="min-w-0 pb-1">
-        <div className="label mb-4" style={{ color: tone?.bright ?? "var(--accent-strong)" }}>
-          Continue reading
-        </div>
-        <Link to={`/book/${book.id}`} className="display block text-[30px] leading-[1] text-ink hover:underline decoration-white/20 underline-offset-8 md:text-[60px] md:leading-[0.98]">
-          {book.title}
-        </Link>
-        <div className="mt-2 text-[14px] text-soft md:mt-3 md:text-[16px]">{firstAuthor(book.authors)}</div>
-        <div className="hidden md:block">
-          <HeroProgress book={book} accent={tone?.bright} />
-        </div>
-        {reading.length > 1 && (
-          <div className="mt-8 flex items-center gap-4">
-            <span className="label">Also reading</span>
-            {reading.slice(1, 6).map((b) => (
-              <Link key={b.id} to={`/book/${b.id}`} className="w-9" title={`${b.title} · ${pct(b.current_page, b.total_pages)}%`}>
-                <Cover coverId={b.primary_cover_id} title={b.title} size="S" />
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="col-span-2 md:hidden">
-        <HeroProgress book={book} accent={tone?.bright} />
-      </div>
-    </section>
-  );
-}
-
-function HeroProgress({ book, accent }: { book: LibraryRow; accent?: string }) {
-  const [page, setPage] = useState("");
-  const progress = useDbMutation((p: number) => updateProgress(book.personal_book_id!, p), {
-    success: (r) => (r.finished ? "That's the last page. Mark it as finished when you're ready." : "Progress saved"),
-  });
-  const finish = useDbMutation(() => setStatus(book.personal_book_id!, "read"), { success: `Finished “${book.title}”` });
-  const p = pct(book.current_page, book.total_pages);
-  return (
-    <div className="mt-1 max-w-[620px] md:mt-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="tabular font-serif text-[28px] leading-none text-ink md:text-[34px]">
-          {p}
-          <span className="text-[18px] text-muted">%</span>
-        </span>
-        <span className="tabular text-[13px] text-muted">
-          {book.total_pages ? `page ${book.current_page} of ${book.total_pages}` : `page ${book.current_page}`}
-          {book.total_pages ? ` · ${book.total_pages - book.current_page} to go` : ""}
-        </span>
-      </div>
-      <div className="mt-3 h-[5px] overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${p}%`, background: accent ?? "var(--accent)" }} />
-      </div>
-      <form
-        className="mt-4 flex flex-wrap items-center gap-2 md:mt-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const n = Number(page);
-          if (page !== "" && Number.isFinite(n) && n >= 0) progress.mutate(n);
-          setPage("");
-        }}
-      >
-        <Input type="number" min={0} value={page} onChange={(e) => setPage(e.target.value)} placeholder="I'm on page…" className="h-9 w-[132px] border-white/15 bg-black/25 backdrop-blur md:w-40" aria-label="Current page" />
-        <Button variant="primary" className="h-9" disabled={!page}>
-          Update
-        </Button>
-        <Button type="button" variant="ghost" className="h-9 text-soft" onClick={() => finish.mutate(undefined)}>
-          <Check size={14} /> I finished it
-        </Button>
-      </form>
+      <Section title="Essential mystery" action={{ label: "More", to: "/search?shelf=essential-mystery" }}>
+        <CoverRow oneRow works={mystery.data} />
+      </Section>
     </div>
   );
 }
 
-// ───────────── Numbers strip ─────────────
+// ───────────── main column ─────────────
 
-function Numbers() {
-  const y = useDbQuery(["year-stats", YEAR], () => yearStats(YEAR));
-  const goal = useDbQuery(["goal", YEAR], () => getGoal(YEAR));
-  const dist = useDbQuery(["distributions", 0], () => distributions(null));
-  const [draft, setDraft] = useState("");
-  const save = useDbMutation((n: number) => setGoal(YEAR, n, goal.data?.target_pages ?? null), { success: "Goal set" });
-  const target = goal.data?.target_books;
-  const done = y.data?.books ?? 0;
-  const dayOfYear = Math.floor((Date.now() - new Date(YEAR, 0, 1).getTime()) / 864e5) + 1;
-  const expected = target ? Math.round((target * dayOfYear) / 365) : 0;
-  const figures: { value: string; unit?: string; label: string; note?: string }[] = [
-    { value: String(done), unit: target ? `/${target}` : undefined, label: `Books in ${YEAR}`, note: target ? (done >= target ? "goal reached" : done >= expected ? "on schedule" : `${expected - done} behind schedule`) : undefined },
-    { value: fmtNum(y.data?.pages ?? 0), label: "Pages read", note: y.data?.missing_pages ? `${y.data.missing_pages} without page counts` : undefined },
-    { value: String(dist.data?.streak.current ?? 0), unit: dist.data?.streak.current === 1 ? " day" : " days", label: "Current streak", note: dist.data?.streak.longest ? `longest ${dist.data.streak.longest}` : undefined },
-    { value: y.data?.avg_rating ? y.data.avg_rating.toFixed(1) : "—", label: "Average rating", note: y.data?.avg_rating ? `across ${YEAR}` : "nothing rated yet" },
-  ];
+function ReadingNow({ rows }: { rows: LibraryRow[] | undefined }) {
+  if (!rows?.length) return null;
   return (
-    <section className="mb-14">
-      <div className="grid grid-cols-2 border-y border-line md:grid-cols-4">
-        {figures.map((f, i) => (
-          <div key={f.label} className={cn("py-5 md:py-6", i % 2 ? "border-l border-line pl-4 md:px-7" : "pr-4 md:pr-7", i >= 2 && "border-t border-line md:border-t-0", i === 2 && "md:border-l md:pl-7")}>
-            <div className="label">{f.label}</div>
-            <div className="tabular mt-3 font-serif text-[34px] leading-none text-ink md:text-[46px]">
-              {f.value}
-              {f.unit && <span className="text-[22px] text-faint">{f.unit}</span>}
-            </div>
-            <div className="mt-2 h-4 text-[12px] text-muted">{f.note}</div>
-          </div>
+    <Section title="Reading now" note={rows.length > 1 ? String(rows.length) : undefined}>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+        {rows.map((b) => (
+          <ReadingCard key={b.id} book={b} />
         ))}
       </div>
-      {target ? (
-        <div className="h-[3px] bg-line">
-          <div className="h-full bg-accent" style={{ width: `${pct(done, target)}%` }} />
-        </div>
-      ) : (
-        <form
-          className="mt-4 flex items-center gap-3 text-[13px] text-muted"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (Number(draft) > 0) save.mutate(Number(draft));
-          }}
-        >
-          Set a goal: read
-          <Input type="number" min={1} value={draft} onChange={(e) => setDraft(e.target.value)} className="h-7 w-16" aria-label="Goal" />
-          books in {YEAR}
-          <Button size="sm" disabled={!draft}>
-            Save
-          </Button>
-        </form>
-      )}
-    </section>
-  );
-}
-
-function Activity() {
-  const from = new Date();
-  from.setDate(from.getDate() - 7 * 30);
-  const q = useDbQuery(["activity", from.toISOString().slice(0, 10)], () => activitySince(from.toISOString().slice(0, 10)));
-  const total = q.data?.reduce((s, d) => s + d.pages, 0) ?? 0;
-  const active = q.data?.filter((d) => d.sessions || d.finished).length ?? 0;
-  return (
-    <Section title="Reading activity" note={q.data ? `${active} days with reading · ${fmtNum(total)} pages logged in 30 weeks` : undefined} action={{ label: "Diary", to: "/diary" }}>
-      <div className="overflow-x-auto">{q.data && <Heatmap days={q.data} weeks={30} />}</div>
     </Section>
   );
 }
 
-function Finished() {
-  const q = useDbQuery(["home", "finished"], () => recentlyFinished(12));
+function ReadingCard({ book }: { book: LibraryRow }) {
+  const [page, setPage] = useState("");
+  const progress = useDbMutation((p: number) => updateProgress(book.personal_book_id!, p), {
+    success: (r) => (r.finished ? "Last page. Mark it finished when you're ready." : "Progress saved"),
+  });
+  const finish = useDbMutation(() => setStatus(book.personal_book_id!, "read"), { success: `Finished “${book.title}”` });
+  const p = pct(book.current_page, book.total_pages);
   return (
-    <Section title="Recently finished" action={{ label: "Diary", to: "/diary" }}>
-      <Shelf works={q.data} empty={<Empty>Books you finish appear here.</Empty>} />
+    <div className="flex gap-4">
+      <Link to={`/book/${book.id}`} className="poster group w-[76px] shrink-0">
+        <Cover coverId={book.primary_cover_id} title={book.title} author={firstAuthor(book.authors)} />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <Link to={`/book/${book.id}`} className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink hover:text-accent-strong">
+          {book.title}
+        </Link>
+        <div className="text-[12.5px] text-muted">{firstAuthor(book.authors)}</div>
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-elev-2">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${p}%` }} />
+        </div>
+        <div className="tabular mt-1.5 text-[11.5px] text-faint">
+          {book.total_pages ? `p. ${book.current_page} of ${book.total_pages} · ${p}%` : `p. ${book.current_page}`}
+        </div>
+        <form
+          className="mt-2 flex items-center gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (page !== "" && Number(page) >= 0) progress.mutate(Number(page));
+            setPage("");
+          }}
+        >
+          <Input type="number" min={0} value={page} onChange={(e) => setPage(e.target.value)} placeholder="Page" className="h-7 w-20 text-[12px]" aria-label="Current page" />
+          <Button size="sm" variant="ghost" disabled={!page}>
+            Update
+          </Button>
+          <Button size="sm" variant="ghost" type="button" onClick={() => finish.mutate(undefined)} className="ml-auto">
+            <Check size={13} /> Done
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** Friends' latest books as a cover wall with their avatar and rating. */
+function FriendsRow() {
+  const nav = useNavigate();
+  const q = useQuery({
+    queryKey: ["social", "feed"],
+    queryFn: () => social.feed(),
+    retry: false,
+    select: (d) => d.events.filter((e) => e.book_key && ["finished", "rated", "reviewed", "started"].includes(e.kind)).slice(0, 8),
+  });
+  if (q.error || !q.data?.length) return null;
+  const open = async (e: FeedEvent) => {
+    const id = await workIdForKey(e.book_key!);
+    if (id) nav(`/book/${id}`);
+  };
+  return (
+    <Section title="New from friends" action={{ label: "Activity", to: "/friends" }}>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-x-3 gap-y-4 md:grid-cols-[repeat(auto-fill,minmax(108px,1fr))] md:gap-x-3.5">
+        {q.data.map((e) => (
+          <button key={e.id} onClick={() => open(e)} className="poster group text-left" title={`${e.user.display_name} · ${e.title}`}>
+            <div className="relative">
+              <Cover coverId={e.cover_id} title={e.title ?? ""} author={e.author} />
+              <span className="absolute -bottom-2 left-1.5">
+                <Avatar name={e.user.display_name} username={e.user.username} size={22} className="ring-2 ring-bg" />
+              </span>
+            </div>
+            <div className="mt-3 flex h-3.5 items-center gap-1 text-[10.5px] text-faint">
+              {e.rating != null ? <Stars value={e.rating} size={10} /> : <span>{e.kind === "started" ? "Reading" : e.kind}</span>}
+              {e.kind === "reviewed" && <MessageSquareText size={10} />}
+            </div>
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function ReviewLog() {
+  const q = useDbQuery(["home", "reviews"], () => recentReviews(4));
+  if (!q.data?.length) return null;
+  return (
+    <Section title="Your recent reviews">
+      <ul>
+        {q.data.map((r) => (
+          <li key={r.id} className="flex gap-4 border-b border-line py-4 last:border-0">
+            <Link to={`/book/${r.work_id}`} className="poster group w-14 shrink-0">
+              <Cover coverId={r.primary_cover_id} title={r.title_work} size="S" />
+            </Link>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <Link to={`/book/${r.work_id}`} className="text-[15px] font-semibold text-ink hover:text-accent-strong">
+                  {r.title_work}
+                </Link>
+                <span className="text-[12.5px] text-faint">{firstAuthor(r.authors)}</span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-faint">
+                <Stars value={r.rating_snapshot ?? r.rating} size={11} />
+                <span>{fmtDate(r.review_date)}</span>
+              </div>
+              <p className={cn("mt-1.5 line-clamp-3 font-serif text-[15px] leading-relaxed", r.contains_spoilers ? "italic text-faint" : "text-soft")}>
+                {r.contains_spoilers ? "This review may contain spoilers." : r.review_body.replace(/[#*_>`]/g, "")}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }
 
 function UpNext() {
-  const q = useDbQuery(["home", "upnext"], async () => (await libraryQuery({ status: "want_to_read" }, "date_added", true)).slice(0, 14));
+  const q = useDbQuery(["home", "upnext"], async () => (await libraryQuery({ status: "want_to_read" }, "date_added", true)).slice(0, 16));
+  if (q.data && !q.data.length) return null;
   return (
-    <Section title="Up next" note="your want-to-read shelf" action={{ label: "See all", to: "/library?status=want_to_read" }}>
-      <Shelf works={q.data} width={128} empty={<Empty>Mark books as Want to read and they'll queue up here.</Empty>} />
+    <Section title="Up next" action={{ label: "Want to read", to: "/library?status=want_to_read" }}>
+      <CoverRow oneRow works={q.data} />
     </Section>
   );
 }
 
 function Added() {
-  const q = useDbQuery(["home", "added"], () => recentlyAdded(12));
+  const q = useDbQuery(["home", "added"], () => recentlyAdded(16));
+  if (q.data && !q.data.length) return null;
   return (
     <Section title="Recently added" action={{ label: "Library", to: "/library" }}>
-      <Shelf works={q.data} width={128} empty={<Empty>Nothing added yet.</Empty>} />
+      <CoverRow oneRow works={q.data} />
     </Section>
   );
 }
 
-function Reviews() {
-  const q = useDbQuery(["home", "reviews"], () => recentReviews(4));
+// ───────────── sidebar ─────────────
+
+function SideTitle({ children, to }: { children: string; to?: string }) {
   return (
-    <Section title="Recent reviews">
-      {q.data && !q.data.length ? (
-        <Empty>Your reviews are private and stay on this computer. Write one from any book's page.</Empty>
-      ) : (
-        <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
-          {q.data?.map((r) => (
-            <article key={r.id} className="flex gap-5 border-b border-line py-6">
-              <Link to={`/book/${r.work_id}`} className="w-[72px] shrink-0 cover-hover">
-                <Cover coverId={r.primary_cover_id} title={r.title_work} />
-              </Link>
-              <div className="min-w-0">
-                <Link to={`/book/${r.work_id}`} className="block truncate font-serif text-[19px] text-ink hover:underline">
-                  {r.title_work}
-                </Link>
-                <div className="mt-1 flex items-center gap-2 text-[12px] text-muted">
-                  <Stars value={r.rating_snapshot ?? r.rating} size={11} />
-                  <span>{firstAuthor(r.authors)}</span>
-                </div>
-                {r.title && <div className="mt-2 text-[13.5px] font-medium text-soft">{r.title}</div>}
-                <p className={`mt-1.5 line-clamp-3 font-serif text-[15.5px] leading-relaxed ${r.contains_spoilers ? "italic text-faint" : "text-muted"}`}>
-                  {r.contains_spoilers ? "Contains spoilers." : r.review_body.replace(/[#*_>`]/g, "")}
-                </p>
-              </div>
-            </article>
-          ))}
-        </div>
+    <div className="mb-3 flex items-baseline justify-between border-b border-line pb-1.5">
+      <h3 className="label">{children}</h3>
+      {to && (
+        <Link to={to} className="text-[11px] text-faint hover:text-muted">
+          All
+        </Link>
       )}
-    </Section>
+    </div>
   );
 }
 
-function Authors() {
-  const q = useDbQuery(["home", "fav-authors"], () => favouriteAuthors(6));
+function ProfileCard() {
+  const account = useQuery({ queryKey: ["account"], queryFn: getAccount });
+  const g = useDbQuery(["general-stats"], generalStats);
+  const y = useDbQuery(["year-stats", YEAR], () => yearStats(YEAR));
+  const l = useDbQuery(["lists"], lists);
+  const user = account.data?.user;
+  const stat = (n: number | undefined, label: string, to: string) => (
+    <Link to={to} className="group text-center">
+      <div className="tabular text-[19px] font-semibold leading-none text-ink group-hover:text-accent-strong">{n ?? "–"}</div>
+      <div className="mt-1 text-[10.5px] text-faint">{label}</div>
+    </Link>
+  );
   return (
-    <Section title="Favourite authors" note="by books read, weighted by your ratings">
-      {q.data && !q.data.length ? (
-        <Empty>Read a few books and your authors will gather here.</Empty>
-      ) : (
-        <div className="grid grid-cols-3 gap-4 md:grid-cols-6 md:gap-6">
-          {q.data?.map((a) => {
-            return (
-              <Link key={a.id} to={`/author/${a.id}`} className="group text-center">
-                <Portrait author={a} className="mx-auto aspect-square w-full max-w-[120px] rounded-full ring-1 ring-line transition-transform duration-150 group-hover:-translate-y-0.5" initialsClass="text-[30px]" />
-                <div className="mt-3 truncate font-serif text-[15.5px] text-ink group-hover:underline">{a.name}</div>
-                <div className="tabular text-[11.5px] text-faint">
-                  {a.n} {a.n === 1 ? "book" : "books"}
-                  {a.avg ? ` · ${a.avg}★` : ""}
-                </div>
+    <div>
+      <div className="flex items-center gap-3">
+        {user ? (
+          <Avatar name={user.display_name} username={user.username} size={44} />
+        ) : (
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-elev-2 text-faint">
+            <svg width="13" height="18" viewBox="0 0 16 22" aria-hidden>
+              <path d="M1 1h14v20l-7-5.2L1 21z" fill="currentColor" />
+            </svg>
+          </span>
+        )}
+        <div className="min-w-0">
+          <div className="truncate text-[15px] font-semibold text-ink">{user?.display_name ?? "Your library"}</div>
+          <div className="truncate text-[12px] text-faint">
+            {user ? (
+              `@${user.username}`
+            ) : (
+              <Link to="/settings#account" className="hover:text-muted">
+                Create an account to add friends
               </Link>
-            );
-          })}
+            )}
+          </div>
         </div>
-      )}
-    </Section>
+      </div>
+      <div className="mt-5 grid grid-cols-4 gap-1">
+        {stat(g.data?.books_read, "books", "/library?status=read")}
+        {stat(y.data?.books, String(YEAR), "/stats")}
+        {stat(g.data?.reviews, "reviews", "/diary")}
+        {stat(l.data?.length, "lists", "/lists")}
+      </div>
+    </div>
   );
 }
 
-function Genres() {
-  const q = useDbQuery(["home", "fav-genres"], () => favouriteGenres(14));
-  const max = Math.max(1, ...(q.data ?? []).map((g) => g.n));
+function Goal() {
+  const goal = useDbQuery(["goal", YEAR], () => getGoal(YEAR));
+  const y = useDbQuery(["year-stats", YEAR], () => yearStats(YEAR));
+  const [draft, setDraft] = useState("");
+  const save = useDbMutation((n: number) => setGoal(YEAR, n, goal.data?.target_pages ?? null), { success: "Goal set" });
+  const target = goal.data?.target_books;
+  const done = y.data?.books ?? 0;
   return (
-    <Section title="Favourite genres" note="subject headings of books you've read">
-      {q.data && !q.data.length ? (
-        <Empty>Nothing yet.</Empty>
-      ) : (
-        <p className="max-w-[980px] font-serif leading-[1.7] text-soft">
-          {q.data?.map((g, i) => (
-            <span key={g.id}>
-              <Link
-                to={`/subject/${g.id}`}
-                className="hover:text-ink hover:underline decoration-line-strong underline-offset-4"
-                style={{ fontSize: 16 + (g.n / max) * 16, opacity: 0.55 + (g.n / max) * 0.45 }}
-              >
-                {g.name}
-              </Link>
-              {i < q.data!.length - 1 && <span className="mx-2.5 text-faint">·</span>}
+    <div>
+      <SideTitle>{`${YEAR} goal`}</SideTitle>
+      {target ? (
+        <>
+          <div className="flex items-baseline justify-between text-[13px]">
+            <span className="text-soft">
+              <span className="tabular font-semibold text-ink">{done}</span> of {target} books
             </span>
-          ))}
-        </p>
+            <span className="tabular text-[11.5px] text-faint">{pct(done, target)}%</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-elev-2">
+            <div className="h-full rounded-full bg-accent" style={{ width: `${pct(done, target)}%` }} />
+          </div>
+        </>
+      ) : (
+        <form
+          className="flex items-center gap-2 text-[12.5px] text-muted"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (Number(draft) > 0) save.mutate(Number(draft));
+          }}
+        >
+          Read <Input type="number" min={1} value={draft} onChange={(e) => setDraft(e.target.value)} className="h-7 w-14" aria-label="Books goal" /> books
+          <Button size="sm" disabled={!draft}>
+            Set
+          </Button>
+        </form>
       )}
-    </Section>
+    </div>
   );
 }
 
-function CustomiseDialog({
-  open,
-  onOpenChange,
-  layout,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  layout: { id: DashboardSection; visible: boolean }[];
-}) {
+/** Your half-star ratings as a small bar histogram. */
+function RatingsHistogram() {
+  const d = useDbQuery(["distributions", 0], () => distributions(null));
+  const g = useDbQuery(["general-stats"], generalStats);
+  const counts = Array.from({ length: 10 }, (_, i) => d.data?.ratings.find((r) => r.rating === (i + 1) / 2)?.n ?? 0);
+  const max = Math.max(1, ...counts);
+  if (!g.data?.rated) return null;
+  return (
+    <div>
+      <SideTitle>Ratings</SideTitle>
+      <div className="flex items-end gap-2">
+        <span className="pb-0.5 text-[10px] text-gold">★</span>
+        <div className="flex h-12 flex-1 items-end gap-[3px]">
+          {counts.map((n, i) => (
+            <div
+              key={i}
+              title={`${n} × ${((i + 1) / 2).toFixed(1)}★`}
+              className="flex-1 rounded-t-[2px] bg-line-strong transition-colors hover:bg-accent"
+              style={{ height: `${Math.max(4, (n / max) * 100)}%` }}
+            />
+          ))}
+        </div>
+        <span className="pb-0.5 text-[10px] text-gold">★★★★★</span>
+      </div>
+      <div className="tabular mt-1.5 text-[11.5px] text-faint">
+        {g.data.rated} rated · average {g.data.avg_rating?.toFixed(2)}
+      </div>
+    </div>
+  );
+}
+
+function DiaryMini() {
+  const q = useDbQuery(["home", "finished"], () => recentlyFinished(12));
+  const rows = q.data?.slice(0, 6) ?? [];
+  if (!rows.length) return null;
+  const short = (d: string | null) => {
+    if (!d || d.length < 10) return d?.slice(0, 4) ?? "—";
+    return fmtDate(d, "day", { short: true }).replace(/ \d{4}$/, "");
+  };
+  return (
+    <div>
+      <SideTitle to="/diary">Diary</SideTitle>
+      <ul className="space-y-1.5">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-2 text-[12.5px]">
+            <span className="tabular w-12 shrink-0 text-[11px] text-faint">{short(r.finish_date)}</span>
+            <Link to={`/book/${r.id}`} className="min-w-0 flex-1 truncate text-soft hover:text-ink">
+              {r.title}
+            </Link>
+            {r.is_favourite ? <Heart size={10} className="shrink-0 fill-danger text-danger" /> : null}
+            <Stars value={r.rating} size={9} className="shrink-0" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AuthorsMini() {
+  const q = useDbQuery(["home", "fav-authors"], () => favouriteAuthors(5));
+  if (!q.data?.length) return null;
+  return (
+    <div>
+      <SideTitle>Favourite authors</SideTitle>
+      <ul className="space-y-2.5">
+        {q.data.map((a) => (
+          <li key={a.id}>
+            <Link to={`/author/${a.id}`} className="group flex items-center gap-2.5">
+              <Portrait author={a} className="h-8 w-8 shrink-0 rounded-full" initialsClass="text-[11px]" />
+              <span className="min-w-0 flex-1 truncate text-[13px] text-soft group-hover:text-ink">{a.name}</span>
+              <span className="tabular text-[11px] text-faint">{a.n}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function GenresMini() {
+  const q = useDbQuery(["home", "fav-genres"], () => favouriteGenres(12));
+  if (!q.data?.length) return null;
+  return (
+    <div>
+      <SideTitle>Genres you read</SideTitle>
+      <div className="flex flex-wrap gap-1.5">
+        {q.data.map((g) => (
+          <Link key={g.id} to={`/subject/${g.id}`} className="rounded-full bg-elev-2 px-2.5 py-1 text-[11.5px] text-muted hover:bg-hover hover:text-ink">
+            {g.name}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CustomiseDialog({ open, onOpenChange, layout }: { open: boolean; onOpenChange: (o: boolean) => void; layout: { id: DashboardSection; visible: boolean }[] }) {
   const save = useDbMutation((l: typeof layout) => setSetting("dashboard", l));
   const move = (i: number, d: number) => {
     const next = [...layout];
@@ -422,11 +448,7 @@ function CustomiseDialog({
       <ul className="divide-y divide-line">
         {layout.map((s, i) => (
           <li key={s.id} className="flex items-center gap-2 py-2">
-            <Checkbox
-              checked={s.visible}
-              onChange={(v) => save.mutate(layout.map((x) => (x.id === s.id ? { ...x, visible: v } : x)))}
-              label={s.id === "reading" ? "Continue reading" : s.id === "goal" ? "By the numbers & goal" : DASHBOARD_LABEL[s.id]}
-            />
+            <Checkbox checked={s.visible} onChange={(v) => save.mutate(layout.map((x) => (x.id === s.id ? { ...x, visible: v } : x)))} label={DASHBOARD_LABEL[s.id]} />
             <div className="ml-auto flex">
               <button aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="p-1 text-muted hover:text-ink disabled:opacity-30">
                 <ArrowUp size={14} />

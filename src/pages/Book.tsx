@@ -1,4 +1,4 @@
-import { ChevronDown, ExternalLink, Heart, Pencil, Trash2 } from "lucide-react";
+import { BookCheck, BookmarkPlus, ChevronDown, ExternalLink, Heart, Layers, Pencil, Trash2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link, useParams } from "react-router-dom";
@@ -37,78 +37,101 @@ export default function Book() {
 
   return (
     <article className="fade-in">
-      <Backdrop coverId={w.primary_cover_id} height={620} />
-      <div className="grid grid-cols-1 gap-8 pt-6 md:grid-cols-[272px_minmax(0,1fr)] md:gap-14 md:pt-16">
+      <Backdrop coverId={w.primary_cover_id} height={440} />
+      <div className="grid grid-cols-1 gap-8 pt-4 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10 md:pt-24 lg:grid-cols-[200px_minmax(0,1fr)_236px]">
         <aside>
-          <div className="mx-auto max-w-[220px] md:sticky md:top-12 md:max-w-none">
-            <Cover coverId={w.primary_cover_id} title={w.title} author={w.authors[0]?.name} size="L" />
-            <PersonalPanel work={w} pb={p} />
+          <div className="mx-auto max-w-[180px] md:sticky md:top-24 md:max-w-none">
+            <div className="poster">
+              <Cover coverId={w.primary_cover_id} title={w.title} author={w.authors[0]?.name} size="L" />
+            </div>
+            <div className="mt-3 flex justify-center gap-4 text-[11.5px] text-faint md:justify-start">
+              {w.popularity > 0 && (
+                <span title="Open Library readers who shelved this" className="flex items-center gap-1">
+                  <Users size={12} /> {compact(w.popularity)}
+                </span>
+              )}
+              {w.edition_count > 0 && (
+                <span title="Known editions" className="flex items-center gap-1">
+                  <Layers size={12} /> {compact(w.edition_count)}
+                </span>
+              )}
+            </div>
           </div>
         </aside>
 
         <div className="min-w-0">
-          <header className="border-b border-white/10 pb-6 md:pb-7 md:pt-6">
+          <header className="pb-5">
             {w.series.length > 0 && (
-              <div className="label mb-3 flex flex-wrap gap-x-4">
+              <div className="mb-2 flex flex-wrap gap-x-4 text-[12.5px] text-muted">
                 {w.series.map((s) => (
                   <Link key={s.id} to={`/series/${s.id}`} className="hover:text-ink">
                     {s.name}
-                    {s.reading_order != null ? ` · Book ${formatOrder(s.reading_order)}` : ""}
+                    {s.reading_order != null ? ` #${formatOrder(s.reading_order)}` : ""}
                   </Link>
                 ))}
               </div>
             )}
-            <h1 className="display selectable text-[34px] leading-[1.04] md:text-[58px] md:leading-[1.02]">{w.title}</h1>
-            {w.subtitle && <div className="selectable mt-2 font-serif text-[21px] italic text-muted">{w.subtitle}</div>}
-            <div className="mt-4 flex flex-wrap items-baseline gap-x-2 text-[15px] text-muted">
+            <h1 className="selectable font-serif text-[32px] font-semibold leading-[1.05] tracking-[-0.015em] md:text-[44px]">
+              {w.title}
+              {w.first_publish_year && (
+                <Link to={`/search?shelf=decade-${Math.floor(w.first_publish_year / 10) * 10}`} className="ml-3 font-sans text-[18px] font-normal tracking-normal text-muted hover:text-ink md:text-[20px]">
+                  {w.first_publish_year}
+                </Link>
+              )}
+            </h1>
+            {w.subtitle && <div className="selectable mt-1 font-serif text-[18px] italic text-muted">{w.subtitle}</div>}
+            <div className="mt-2 text-[15px] text-muted">
               {w.authors.length ? (
                 <>
-                  <span>by</span>
+                  by{" "}
                   {w.authors.map((a, i) => (
                     <span key={a.id}>
-                      <Link to={`/author/${a.id}`} className="text-ink hover:underline decoration-line-strong underline-offset-4">
+                      <Link to={`/author/${a.id}`} className="font-medium text-soft hover:text-accent-strong">
                         {a.name}
                       </Link>
                       {a.role !== "author" && <span className="text-[12px] text-faint"> ({a.role})</span>}
-                      {i < w.authors.length - 1 && ","}
+                      {i < w.authors.length - 1 && ", "}
                     </span>
                   ))}
                 </>
               ) : (
-                <span>Unknown author</span>
+                "Unknown author"
               )}
-              {w.first_publish_year && <span className="text-faint">· first published {w.first_publish_year}</span>}
             </div>
-            <Ratings ratings={w.ratings} personal={p?.rating ?? null} />
           </header>
 
-          {w.description ? <Description text={w.description} /> : <p className="mt-6 font-serif text-[16px] italic text-faint">No description in the catalogue.</p>}
+          {w.description ? <Description text={w.description} /> : <p className="font-serif text-[16px] italic text-faint">No description in the catalogue.</p>}
 
           {w.awards.length > 0 && (
-            <div className="mt-6 text-[13px] text-muted">
-              <span className="label mr-3">Awards</span>
-              {w.awards.map((a, i) => (
-                <span key={i}>
+            <div className="mt-5 flex flex-wrap gap-1.5">
+              {w.awards.slice(0, 6).map((a, i) => (
+                <span key={i} className="rounded-full border border-gold/40 px-2.5 py-0.5 text-[11.5px] text-gold">
                   {a.name}
-                  {a.year ? ` (${a.year})` : ""}
-                  {i < w.awards.length - 1 ? " · " : ""}
+                  {a.year ? ` ${a.year}` : ""}
                 </span>
               ))}
             </div>
           )}
 
           {w.subjects.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-x-3 gap-y-1.5 text-[12.5px]">
+            <div className="mt-5 flex flex-wrap gap-1.5">
               {w.subjects
                 .filter((s) => s.kind === "subject")
-                .slice(0, 14)
+                .slice(0, 12)
                 .map((s) => (
-                  <Link key={s.id} to={`/subject/${s.id}`} className="text-muted hover:text-ink">
+                  <Link key={s.id} to={`/subject/${s.id}`} className="rounded-full bg-elev-2 px-2.5 py-1 text-[11.5px] text-muted hover:bg-hover hover:text-ink">
                     {s.name}
                   </Link>
                 ))}
             </div>
           )}
+
+          <div className="lg:hidden">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              <ActionPanel work={w} pb={p} onReview={() => setTab("reading")} />
+              <RatingsBox ratings={w.ratings} personal={p?.rating ?? null} />
+            </div>
+          </div>
 
           <FriendsOnBook workId={w.id} />
 
@@ -128,11 +151,20 @@ export default function Book() {
             {tab === "details" && <Details work={w} />}
           </div>
         </div>
+
+        <aside className="hidden lg:block">
+          <div className="sticky top-24 space-y-4">
+            <ActionPanel work={w} pb={p} onReview={() => setTab("reading")} />
+            <RatingsBox ratings={w.ratings} personal={p?.rating ?? null} />
+          </div>
+        </aside>
       </div>
       <Related work={w} />
     </article>
   );
 }
+
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
 function Related({ work }: { work: WorkDetail }) {
   const author = work.authors[0];
@@ -176,55 +208,54 @@ function Description({ text }: { text: string }) {
   );
 }
 
-/** One entry per source, never combined (PRD FR-3.2, §5.3). */
-function Ratings({ ratings, personal }: { ratings: ExternalRating[]; personal: number | null }) {
-  const sources = ["openlibrary", "google_books"];
+/** One line per source, never combined (PRD FR-3.2, §5.3). */
+function RatingsBox({ ratings, personal }: { ratings: ExternalRating[]; personal: number | null }) {
+  const rows = ["openlibrary", "google_books"].map((src) => ({ src, r: ratings.find((x) => x.source === src) }));
   return (
-    <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3">
-      {sources.map((src) => {
-        const r = ratings.find((x) => x.source === src);
-        const has = r && r.average_rating != null && (r.ratings_count ?? 0) > 0;
-        return (
-          <div key={src} className="min-w-[120px]">
-            <dt className="label">{SOURCE_LABEL[src]}</dt>
-            {has ? (
-              <dd className="mt-1" title={`Updated ${r!.updated_at.slice(0, 10)}`}>
-                <span className="tabular font-serif text-[24px] text-ink">{r!.average_rating!.toFixed(1)}</span>
-                <span className="text-[12px] text-faint"> / {r!.rating_scale}</span>
-                <div className="tabular text-[11.5px] text-faint">
-                  {fmtNum(r!.ratings_count)} {r!.ratings_count === 1 ? "rating" : "ratings"} · {fmtDate(r!.updated_at.slice(0, 10))}
-                </div>
-              </dd>
-            ) : (
-              <dd className="mt-1 text-[12.5px] text-faint">{r ? "No ratings at source" : "No rating data"}</dd>
-            )}
-          </div>
-        );
-      })}
-      <div className="min-w-[120px] md:border-l md:border-line md:pl-10">
-        <dt className="label text-accent">You</dt>
-        <dd className="mt-1">
-          {personal != null ? (
-            <>
-              <span className="tabular font-serif text-[24px] text-ink">{personal.toFixed(1)}</span>
-              <span className="text-[12px] text-faint"> / 5</span>
-            </>
-          ) : (
-            <span className="text-[12.5px] text-faint">Not rated</span>
-          )}
-        </dd>
-      </div>
-    </dl>
+    <section className="rounded-md bg-elev-2/85 p-4 backdrop-blur">
+      <h3 className="label mb-3">Ratings</h3>
+      <dl className="space-y-3">
+        {rows.map(({ src, r }) => {
+          const has = r && r.average_rating != null && (r.ratings_count ?? 0) > 0;
+          return (
+            <div key={src} className="flex items-baseline justify-between gap-2" title={r ? `Updated ${r.updated_at.slice(0, 10)}` : undefined}>
+              <dt className="text-[12.5px] text-muted">{SOURCE_LABEL[src]}</dt>
+              {has ? (
+                <dd className="text-right">
+                  <span className="tabular text-[18px] font-semibold text-ink">{r!.average_rating!.toFixed(1)}</span>
+                  <span className="tabular ml-1.5 text-[11px] text-faint">{fmtNum(r!.ratings_count)}</span>
+                </dd>
+              ) : (
+                <dd className="text-[12px] text-faint">—</dd>
+              )}
+            </div>
+          );
+        })}
+        <div className="flex items-baseline justify-between gap-2 border-t border-line pt-3">
+          <dt className="text-[12.5px] text-accent-strong">You</dt>
+          <dd>{personal != null ? <Stars value={personal} size={13} /> : <span className="text-[12px] text-faint">Not rated</span>}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
 const STATUS_ORDER: ReadingStatus[] = ["want_to_read", "reading", "read", "dnf"];
 
-function PersonalPanel({ work, pb }: { work: WorkDetail; pb: PersonalBook | undefined }) {
+/** The action box: read / favourite / want toggles, rating, status, review, lists. */
+function ActionPanel({ work, pb, onReview }: { work: WorkDetail; pb: PersonalBook | undefined; onReview: () => void }) {
   const status = useDbMutation(async (s: ReadingStatus) => {
     if (pb) await setStatus(pb.id, s);
     else await addToLibrary(work.id, s);
   }, { success: (_, s) => STATUS_LABEL[s] });
+  const toggleRead = useDbMutation(async () => {
+    if (!pb) await addToLibrary(work.id, "read", { precision: "unknown" });
+    else await setStatus(pb.id, pb.reading_status === "read" ? "want_to_read" : "read");
+  });
+  const toggleWant = useDbMutation(async () => {
+    if (!pb) await addToLibrary(work.id, "want_to_read");
+    else if (pb.reading_status !== "want_to_read") await setStatus(pb.id, "want_to_read");
+  });
   const rate = useDbMutation((v: number | null) => rateWork(work.id, v));
   const fav = useDbMutation(async () => {
     const id = pb?.id ?? (await addToLibrary(work.id, "read", { precision: "unknown" }));
@@ -233,71 +264,79 @@ function PersonalPanel({ work, pb }: { work: WorkDetail; pb: PersonalBook | unde
   const [confirm, setConfirm] = useState(false);
   const remove = useDbMutation(() => removeFromLibrary(pb!.id), { success: "Removed from library" });
   const card = useDbQuery(["card", work.id, pb?.updated_at, pb?.rating], async () => (await cardsByIds([work.id]))[0]);
+  const isRead = pb?.reading_status === "read";
+  const toggle = (on: boolean, color: string) => cn("flex flex-col items-center gap-1.5 py-3 text-[11.5px] transition-colors", on ? color : "text-muted hover:text-ink");
 
   return (
-    <div className="mt-6 space-y-5">
-      <Menu>
-        <MenuTrigger asChild>
-          <button
-            className={cn(
-              "flex h-9 w-full items-center justify-between rounded-sm px-3 text-[13.5px] transition-colors",
-              pb ? "border border-line-strong text-ink hover:border-muted" : "bg-accent font-medium text-accent-ink hover:bg-accent-strong",
-            )}
-          >
-            {pb ? STATUS_LABEL[pb.reading_status] : "Add to library"}
-            <ChevronDown size={14} />
-          </button>
-        </MenuTrigger>
-        <MenuContent align="start">
-          {STATUS_ORDER.map((s) => (
-            <MenuItem key={s} onSelect={() => status.mutate(s)}>
-              <span className="w-3.5">{pb?.reading_status === s ? "•" : ""}</span>
-              {STATUS_LABEL[s]}
-            </MenuItem>
-          ))}
-          {pb && (
-            <>
-              <MenuSeparator />
-              <MenuItem danger onSelect={() => setConfirm(true)}>
-                <span className="w-3.5" />
-                Remove from library…
-              </MenuItem>
-            </>
-          )}
-        </MenuContent>
-      </Menu>
-
-      <div>
-        <div className="label mb-1.5">Your rating</div>
-        <StarInput value={pb?.rating ?? null} onChange={(v) => rate.mutate(v)} />
-      </div>
-
-      <div className="flex items-center gap-1 border-t border-line pt-3">
-        <button
-          onClick={() => fav.mutate(undefined)}
-          className={cn("inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] hover:bg-hover", pb?.is_favourite ? "text-danger" : "text-muted hover:text-ink")}
-          aria-pressed={!!pb?.is_favourite}
-        >
-          <Heart size={15} className={pb?.is_favourite ? "fill-current" : ""} /> {pb?.is_favourite ? "Favourite" : "Favourite"}
+    <section className="overflow-hidden rounded-md bg-elev-2/85 backdrop-blur">
+      <div className="grid grid-cols-3 border-b border-line">
+        <button className={toggle(isRead, "text-accent-strong")} onClick={() => toggleRead.mutate(undefined)} aria-pressed={isRead}>
+          <BookCheck size={24} strokeWidth={1.6} />
+          {isRead ? "Read" : "Mark read"}
         </button>
-        <AddToListButton workId={work.id} />
-        {card.data && <BookMenuButton work={card.data} className="ml-auto" />}
+        <button className={toggle(!!pb?.is_favourite, "text-danger")} onClick={() => fav.mutate(undefined)} aria-pressed={!!pb?.is_favourite}>
+          <Heart size={23} strokeWidth={1.6} className={pb?.is_favourite ? "fill-current" : ""} />
+          Favourite
+        </button>
+        <button className={toggle(pb?.reading_status === "want_to_read", "text-sky-300")} onClick={() => toggleWant.mutate(undefined)} aria-pressed={pb?.reading_status === "want_to_read"}>
+          <BookmarkPlus size={23} strokeWidth={1.6} />
+          Want to read
+        </button>
       </div>
-      {pb && (
-        <div className="-mt-3">
-          <ShelvesButton personalBookId={pb.id} />
-        </div>
-      )}
-
+      <div className="flex flex-col items-center border-b border-line py-3">
+        <span className="mb-1 text-[11.5px] text-faint">{pb?.rating != null ? "Rated" : "Rate"}</span>
+        <StarInput value={pb?.rating ?? null} onChange={(v) => rate.mutate(v)} size={24} />
+      </div>
       {pb?.reading_status === "reading" && (
-        <div className="border-t border-line pt-3">
+        <div className="border-b border-line px-4 py-3">
           <Progress value={pct(pb.current_page, pb.total_pages)} />
-          <div className="tabular mt-1.5 text-[12px] text-muted">
-            {pb.total_pages ? `${pb.current_page} / ${pb.total_pages} pages · ${pct(pb.current_page, pb.total_pages)}%` : `Page ${pb.current_page}`}
+          <div className="tabular mt-1.5 text-[11.5px] text-muted">
+            {pb.total_pages ? `p. ${pb.current_page} of ${pb.total_pages} · ${pct(pb.current_page, pb.total_pages)}%` : `p. ${pb.current_page}`}
           </div>
         </div>
       )}
-
+      <div className="divide-y divide-line text-[13px]">
+        <Menu>
+          <MenuTrigger asChild>
+            <button className="flex w-full items-center justify-between px-4 py-2.5 text-soft hover:bg-hover hover:text-ink">
+              {pb ? STATUS_LABEL[pb.reading_status] : "Add to library…"}
+              <ChevronDown size={14} className="text-faint" />
+            </button>
+          </MenuTrigger>
+          <MenuContent align="start">
+            {STATUS_ORDER.map((s) => (
+              <MenuItem key={s} onSelect={() => status.mutate(s)}>
+                <span className="w-3.5">{pb?.reading_status === s ? "•" : ""}</span>
+                {STATUS_LABEL[s]}
+              </MenuItem>
+            ))}
+            {pb && (
+              <>
+                <MenuSeparator />
+                <MenuItem danger onSelect={() => setConfirm(true)}>
+                  <span className="w-3.5" />
+                  Remove from library…
+                </MenuItem>
+              </>
+            )}
+          </MenuContent>
+        </Menu>
+        <button
+          className="block w-full px-4 py-2.5 text-left text-soft hover:bg-hover hover:text-ink"
+          onClick={async () => {
+            if (!pb) await addToLibrary(work.id, "read", { precision: "unknown" });
+            onReview();
+            setTimeout(() => window.dispatchEvent(new Event("bookmarked:write-review")), 80);
+          }}
+        >
+          Review or log…
+        </button>
+        <div className="flex items-center px-2 py-1">
+          <AddToListButton workId={work.id} />
+          {pb && <ShelvesButton personalBookId={pb.id} />}
+          {card.data && <BookMenuButton work={card.data} className="ml-auto" />}
+        </div>
+      </div>
       <Confirm
         open={confirm}
         onOpenChange={setConfirm}
@@ -306,7 +345,7 @@ function PersonalPanel({ work, pb }: { work: WorkDetail; pb: PersonalBook | unde
         confirmLabel="Remove"
         onConfirm={() => remove.mutate(undefined)}
       />
-    </div>
+    </section>
   );
 }
 
@@ -411,6 +450,11 @@ function ReviewsBlock({ pb }: { pb: PersonalBook }) {
   const reviews = useDbQuery(["reviews", pb.id], () => reviewsFor(pb.id));
   const [editing, setEditing] = useState<Review | "new" | null>(null);
   const [del, setDel] = useState<Review | null>(null);
+  useEffect(() => {
+    const open = () => setEditing("new");
+    window.addEventListener("bookmarked:write-review", open);
+    return () => window.removeEventListener("bookmarked:write-review", open);
+  }, []);
   const remove = useDbMutation((id: number) => deleteReview(id), { success: "Review deleted" });
   return (
     <Section title="Review" action={<Button size="sm" variant="ghost" onClick={() => setEditing("new")}><Pencil size={13} /> Write a review</Button>}>

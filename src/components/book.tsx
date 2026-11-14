@@ -1,7 +1,7 @@
 import * as ContextMenu from "@radix-ui/react-context-menu";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { BookmarkPlus, Check, ChevronLeft, ChevronRight, Heart, Library, ListPlus, MoreHorizontal, Plus, Star } from "lucide-react";
+import { BookCheck, BookmarkPlus, Check, ChevronLeft, ChevronRight, Heart, Library, ListPlus, MoreHorizontal, Plus, Star } from "lucide-react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { firstAuthor } from "../lib/format";
@@ -49,7 +49,7 @@ export function Cover({
     setLoaded(false);
   }, [src]);
   const hasImage = !!src && !failed;
-  const radius = !rounded ? "" : size === "S" ? "rounded-[3px]" : "rounded-[6px]";
+  const radius = !rounded ? "" : size === "S" ? "rounded-[2px]" : size === "M" ? "rounded-[4px]" : "rounded-[5px]";
   return (
     <div className={cn("cover relative aspect-[2/3] w-full overflow-hidden bg-elev-2", radius, className)}>
       {!hasImage && <GenerativeCover title={title} author={author} compact={size === "S"} />}
@@ -95,9 +95,9 @@ function GenerativeCover({ title, author, compact }: { title: string; author?: s
   const long = title.length > 38;
   const longestWord = Math.max(...title.split(/\s+/).map((w) => w.length));
   // Scale type so the longest word fits the measure (~9 characters at full size).
-  const fit = Math.min(1, 9.5 / Math.max(9.5, longestWord));
+  const fit = Math.min(1, 9 / Math.max(9, longestWord));
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: p.bg, color: p.ink }} aria-hidden>
+    <div className="@container absolute inset-0 overflow-hidden" style={{ background: p.bg, color: p.ink }} aria-hidden>
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">
         {motif === 0 && <circle cx="150" cy="235" r="78" fill={p.mark} opacity="0.9" />}
         {motif === 1 && <rect x="0" y="196" width="200" height="34" fill={p.mark} opacity="0.9" />}
@@ -112,11 +112,12 @@ function GenerativeCover({ title, author, compact }: { title: string; author?: s
       </svg>
       {!compact && (
         <div className="absolute inset-0 flex flex-col p-[11%]">
-          <div className="truncate text-[clamp(6px,0.55vw,9px)] font-semibold uppercase tracking-[0.18em] opacity-75">{author ?? ""}</div>
+          <div className="truncate font-semibold uppercase tracking-[0.18em] opacity-75" style={{ fontSize: "max(5px, 6.2cqw)" }}>{author ?? ""}</div>
           <div
             lang="en"
-            className={cn("mt-[10%] font-serif font-semibold leading-[1.02] tracking-[-0.01em] [hyphens:auto] [overflow-wrap:anywhere]", long ? "line-clamp-6" : "line-clamp-5")}
-            style={{ fontSize: long ? `clamp(10px, ${1.1 * fit}vw, ${18 * fit}px)` : `clamp(${Math.max(9, 12 * fit)}px, ${1.45 * fit}vw, ${24 * fit}px)` }}
+            className={cn("mt-[10%] font-serif font-semibold leading-[1.04] tracking-[-0.01em] [hyphens:auto]", long ? "line-clamp-6" : "line-clamp-5")}
+            // Sized from the cover's own width (container units), so it fits at any tile size.
+            style={{ fontSize: `${(long ? 11.5 : 15) * fit}cqw` }}
           >
             {title}
           </div>
@@ -374,52 +375,84 @@ export function BookContextMenu({ work, children }: { work: WorkCard; children: 
   );
 }
 
-/** One-click "want to read" toggle shown on hover in grids. */
-export function QuickAdd({ work }: { work: WorkCard }) {
-  const add = useDbMutation(() => addToLibrary(work.id, "want_to_read"), { success: `“${work.title}” added to Want to read` });
-  if (work.reading_status) return null;
+/** Hover toggles on a cover: read, favourite, want to read. Never silently deletes data. */
+function PosterActions({ work }: { work: WorkCard }) {
+  const read = useDbMutation(async () => {
+    const pb = await getPersonalBook(work.id);
+    if (!pb) await addToLibrary(work.id, "read", { precision: "unknown" });
+    else if (pb.reading_status === "read") await setStatus(pb.id, "want_to_read"); // reading history is kept
+    else await setStatus(pb.id, "read");
+  });
+  const fav = useDbMutation(async () => {
+    const pb = await getPersonalBook(work.id);
+    const id = pb?.id ?? (await addToLibrary(work.id, "read", { precision: "unknown" }));
+    await setFavourite(id, !pb?.is_favourite);
+  });
+  const want = useDbMutation(async () => {
+    const pb = await getPersonalBook(work.id);
+    if (!pb) return void (await addToLibrary(work.id, "want_to_read"));
+    // Un-wanting only removes an entry that holds nothing else.
+    if (pb.reading_status === "want_to_read" && pb.rating == null && !pb.is_favourite) await removeFromLibrary(pb.id);
+  });
+  const stop = (fn: () => void) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fn();
+  };
+  const isRead = work.reading_status === "read";
+  const btn = "flex h-7 w-7 items-center justify-center rounded-full text-white/80 hover:text-white";
   return (
-    <button
-      aria-label="Want to read"
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        add.mutate(undefined);
-      }}
-      className="absolute right-1.5 top-1.5 hidden h-7 w-7 items-center justify-center rounded-sm bg-black/70 text-white/90 opacity-0 transition-opacity hover:text-white group-hover:opacity-100 md:flex"
-    >
-      <BookmarkPlus size={15} />
-    </button>
+    <div className="absolute inset-x-1.5 bottom-1.5 hidden items-center justify-around rounded-full bg-black/80 py-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 md:flex">
+      <button aria-label={isRead ? "Mark as unread" : "Mark as read"} title={isRead ? "Read" : "Mark as read"} onClick={stop(() => read.mutate(undefined))} className={cn(btn, isRead && "text-accent-strong hover:text-accent-strong")}>
+        <BookCheck size={15} />
+      </button>
+      <button aria-label="Favourite" title="Favourite" onClick={stop(() => fav.mutate(undefined))} className={cn(btn, work.is_favourite && "text-danger hover:text-danger")}>
+        <Heart size={14} className={work.is_favourite ? "fill-current" : ""} />
+      </button>
+      <button aria-label="Want to read" title={work.reading_status === "want_to_read" ? "On your want-to-read list" : "Want to read"} onClick={stop(() => want.mutate(undefined))} className={cn(btn, work.reading_status === "want_to_read" && "text-sky-300 hover:text-sky-300")}>
+        <BookmarkPlus size={15} />
+      </button>
+    </div>
   );
 }
 
 // ───────────── Cards, grids, rows ─────────────
 
-const STATUS_MARK: Partial<Record<ReadingStatus, string>> = { reading: "Reading", want_to_read: "Want", dnf: "DNF" };
+const STATUS_DOT: Partial<Record<ReadingStatus, string>> = { reading: "bg-sky-400", want_to_read: "bg-faint", dnf: "bg-danger" };
 
-export function BookTile({ work, showMeta = true, sub }: { work: WorkCard; showMeta?: boolean; sub?: string | null }) {
+/** A cover in a wall. "poster" shows only the cover with a tiny status line; "titled" adds title and a caption. */
+export function BookTile({ work, sub, variant }: { work: WorkCard; sub?: string | null; variant?: "poster" | "titled"; showMeta?: boolean }) {
+  const titled = variant === "titled" || (variant === undefined && sub !== undefined);
   return (
     <BookContextMenu work={work}>
-      <Link to={`/book/${work.id}`} className="group block min-w-0" draggable={false}>
-        <div className="relative cover-hover">
+      <Link to={`/book/${work.id}`} className="group block min-w-0" draggable={false} title={`${work.title}${work.first_publish_year ? ` (${work.first_publish_year})` : ""}`}>
+        <div className="poster relative">
           <Cover coverId={work.primary_cover_id} title={work.title} author={firstAuthor(work.authors)} />
-          <QuickAdd work={work} />
+          <PosterActions work={work} />
         </div>
-        {showMeta && (
-          <div className="mt-2 space-y-0.5">
-            <div className="line-clamp-2 font-serif text-[14.5px] leading-snug text-ink">{work.title}</div>
-            <div className="tabular truncate text-[12px] text-muted">{sub !== undefined ? sub ?? "" : firstAuthor(work.authors)}</div>
-            <div className="flex h-4 items-center gap-2 text-[11px] text-faint">
-              {work.rating != null ? <Stars value={work.rating} size={10} /> : work.reading_status && <span>{STATUS_MARK[work.reading_status]}</span>}
-              {work.is_favourite ? <Heart size={10} className="fill-danger text-danger" /> : null}
-              {work.reading_status === "read" && work.rating == null && <Check size={11} className="text-accent" />}
-            </div>
+        {titled && (
+          <div className="mt-1.5">
+            <div className="line-clamp-2 text-[13px] font-medium leading-snug text-soft group-hover:text-ink">{work.title}</div>
+            <div className="tabular truncate text-[11.5px] text-faint">{sub ?? firstAuthor(work.authors)}</div>
           </div>
         )}
+        <div className="mt-1 flex h-3.5 items-center gap-1.5 text-[10.5px] text-faint">
+          {work.rating != null && <Stars value={work.rating} size={10} />}
+          {work.is_favourite ? <Heart size={9} className="fill-danger text-danger" /> : null}
+          {work.reading_status && work.reading_status !== "read" && (
+            <span className="flex items-center gap-1">
+              <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[work.reading_status])} />
+              {work.rating == null && STATUS_MARK[work.reading_status]}
+            </span>
+          )}
+          {work.reading_status === "read" && work.rating == null && <BookCheck size={10} className="text-accent" />}
+        </div>
       </Link>
     </BookContextMenu>
   );
 }
+
+const STATUS_MARK: Partial<Record<ReadingStatus, string>> = { reading: "Reading", want_to_read: "Want", dnf: "DNF" };
 
 /** Horizontal shelf of covers (non-virtualised; used for short rows). */
 export function CoverRow({ works, empty, oneRow }: { works: WorkCard[] | undefined; empty?: ReactNode; oneRow?: boolean }) {
@@ -427,9 +460,9 @@ export function CoverRow({ works, empty, oneRow }: { works: WorkCard[] | undefin
   return (
     <div
       className={cn(
-        "grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-5",
+        "grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-x-3 md:grid-cols-[repeat(auto-fill,minmax(108px,1fr))] md:gap-x-3.5",
         // One row: as many columns as fit; extra items collapse to zero height.
-        oneRow ? "grid-rows-[auto] auto-rows-[0] gap-y-0 overflow-hidden" : "gap-y-6",
+        oneRow ? "grid-rows-[auto] auto-rows-[0] gap-y-0 overflow-hidden" : "gap-y-4",
       )}
     >
       {(works ?? Array.from({ length: 8 }, () => null)).map((w, i) =>
@@ -486,7 +519,7 @@ export const ScrollParentProvider = ScrollParent.Provider;
 export const useScrollParent = () => useContext(ScrollParent);
 
 /** Virtualised responsive cover grid; renders only visible rows (FR-2.7). */
-export function VirtualGrid({ works, min = 128, gap = 22 }: { works: WorkCard[]; min?: number; gap?: number }) {
+export function VirtualGrid({ works, min = 104, gap = 14 }: { works: WorkCard[]; min?: number; gap?: number }) {
   const scrollEl = useScrollParent();
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1000);
@@ -503,7 +536,7 @@ export function VirtualGrid({ works, min = 128, gap = 22 }: { works: WorkCard[];
   }, [scrollEl]);
   const cols = Math.max(2, Math.floor((width + gap) / (min + gap)));
   const colW = (width - gap * (cols - 1)) / cols;
-  const rowH = colW * 1.5 + 74 + gap;
+  const rowH = colW * 1.5 + 22 + gap;
   const rows = Math.ceil(works.length / cols);
   const v = useVirtualizer({ count: rows, getScrollElement: () => scrollEl, estimateSize: () => rowH, overscan: 3, scrollMargin: margin });
   useEffect(() => v.measure(), [rowH, v]);

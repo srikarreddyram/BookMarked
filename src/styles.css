@@ -194,6 +194,14 @@ textarea,
   scrollbar-color: var(--line-strong) transparent;
 }
 
+/* Poster walls: a crisp accent ring on hover, no lift (dense grids stay calm). */
+.poster .cover {
+  transition: box-shadow 120ms ease-out;
+}
+.group:hover .poster .cover {
+  box-shadow: 0 0 0 2px var(--accent-strong), var(--cover-shadow);
+}
+
 /* Covers: layered soft shadow; hover lifts and deepens. Transform/shadow only, < 200ms. */
 .cover {
   box-shadow: var(--cover-shadow);
@@ -222,6 +230,9 @@ textarea,
 /* Drag region for the overlay title bar on macOS. */
 .titlebar-drag {
   -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -300,6 +300,15 @@ Every insert is `INSERT … ON CONFLICT(open_library_key) DO UPDATE` on catalogu
 - **Motion.** 150–200 ms ease-out transitions. `prefers-reduced-motion` is respected.
 - **Keyboard.** `⌘K` search, `⌘1–6` sections, `⌘N` add book, `⌘,` settings, `?` shortcut sheet, `Esc` close. Context menus on covers.
 
+### 8.0 Direction (revised 15 Nov 2026): catalogue-site density
+The owner chose a Letterboxd-*style* direction; its structure is used, not its branding. Each page has its own layout built for its job, rather than the same stacked sections everywhere:
+- **Top navigation bar** (no sidebar): wordmark, compact text nav with an active underline, search field, green **+ Log** button, account.
+- **Cover walls** of small posters with a hover ring and on-cover toggles (Read / Favourite / Want to read). Stars and a status dot sit underneath; titles show on hover.
+- **Home** is a two-column page: a main feed (reading now, recently finished, new from friends, reviews, up next) beside a sidebar (profile counts, goal, half-star ratings histogram, mini diary, authors, genre tags).
+- **Book page** has three columns: cover with reader and edition counts | title block, description, genre pills, tabs | **action box** (Read / Favourite / Want, rating, status, review, lists) above a **Ratings** box.
+- **Diary** is a log table with month blocks, day, cover, rating, favourite, re-read and review columns.
+- Page titles are compact sans headings. The serif is kept for book titles and review text.
+
 ### 8.1 Anti-"AI slop" rules (hard requirement)
 The UI must look designed by a person with taste: a literary magazine, not a generated SaaS template. Any screen that breaks these rules fails review.
 

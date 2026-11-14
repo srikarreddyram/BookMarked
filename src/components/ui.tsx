@@ -307,11 +307,11 @@ export const MenuLabel = ({ children }: { children: ReactNode }) => <Dropdown.La
 
 export function PageHeader({ eyebrow, title, children, sub }: { eyebrow?: ReactNode; title: ReactNode; children?: ReactNode; sub?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4 md:mb-8 md:gap-6 md:pb-5">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-3 md:mb-6">
       <div className="min-w-0">
-        {eyebrow && <div className="label mb-2">{eyebrow}</div>}
-        <h1 className="display text-[32px] text-ink md:text-[40px]">{title}</h1>
-        {sub && <div className="mt-2 text-[13.5px] text-muted">{sub}</div>}
+        {eyebrow && <div className="label mb-1.5">{eyebrow}</div>}
+        <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink md:text-[26px]">{title}</h1>
+        {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </header>
