@@ -5,6 +5,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { firstAuthor } from "../lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { useDbQuery } from "../lib/hooks";
+import { isAndroid } from "../lib/platform";
 import { getAccount, social } from "../lib/social";
 import { currentlyReading, libraryCounts } from "../lib/repo/library";
 import { recentSearches, recordSearch, suggest } from "../lib/repo/search";
@@ -275,7 +276,8 @@ function TabBar({ onSearch }: { onSearch: () => void }) {
     <>
       <nav
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-bg/95 backdrop-blur md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        // Android's WebView reports no inset for the gesture bar; reserve room for it.
+        style={{ paddingBottom: isAndroid ? "max(env(safe-area-inset-bottom), 22px)" : "env(safe-area-inset-bottom)" }}
         aria-label="Main"
       >
         {tabs.map(({ to, label, icon: Icon, badge }) => (
@@ -369,7 +371,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="titlebar-drag sticky top-0 z-10 hidden h-8 md:block" />
         <div className="sticky top-0 z-10 md:hidden" style={{ height: "env(safe-area-inset-top)" }} />
         <ScrollParentProvider value={scrollEl}>
-          <div className="relative z-[1] mx-auto max-w-[1240px] px-4 pb-[calc(84px+env(safe-area-inset-bottom))] pt-3 md:px-12 md:pb-24 md:pt-4">{children}</div>
+          <div className="relative z-[1] mx-auto max-w-[1240px] px-4 pb-[calc(106px+env(safe-area-inset-bottom))] pt-3 md:px-12 md:pb-24 md:pt-4">{children}</div>
         </ScrollParentProvider>
       </main>
       <TabBar onSearch={() => setPalette(true)} />

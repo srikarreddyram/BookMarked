@@ -1,0 +1,6 @@
+{
+  "build": {
+    "beforeBuildCommand": "npm run build && cp src-tauri/resources/catalogue.db.gz dist/catalogue.db.gz"
+  },
+  "bundle": { "resources": [] }
+}

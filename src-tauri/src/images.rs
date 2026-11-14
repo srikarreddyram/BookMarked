@@ -27,11 +27,18 @@ pub struct ImageCache {
 
 impl ImageCache {
     pub fn new(covers_dir: PathBuf, authors_dir: PathBuf) -> Self {
-        let client = reqwest::Client::builder()
-            .user_agent("Bookmarked/1.0 (personal desktop library)")
-            .timeout(Duration::from_secs(20))
-            .build()
-            .expect("http client");
+        let builder = reqwest::Client::builder()
+            .user_agent("Bookmarked/1.0 (personal library)")
+            .timeout(Duration::from_secs(20));
+        // Android: the OS certificate verifier needs JNI setup Tauri doesn't do,
+        // so ship Mozilla's root set instead. Desktop/iOS use the system store.
+        // tls_certs_only() is the one path in reqwest 0.13 that bypasses the
+        // platform verifier (which panics on Android without JNI init).
+        #[cfg(target_os = "android")]
+        let builder = builder.tls_certs_only(
+            webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().filter_map(|der| reqwest::Certificate::from_der(der.as_ref()).ok()),
+        );
+        let client = builder.build().expect("http client");
         Self { covers_dir, authors_dir, client, permits: Arc::new(Semaphore::new(6)) }
     }
 
@@ -97,7 +104,14 @@ impl ImageCache {
                 let _ = std::fs::write(&missing, b"");
                 status(StatusCode::NOT_FOUND)
             }
-            _ => status(StatusCode::NOT_FOUND), // offline or transient: try again next time
+            Ok(resp) => {
+                log::warn!("image fetch {url}: HTTP {}", resp.status());
+                status(StatusCode::NOT_FOUND)
+            }
+            Err(e) => {
+                log::warn!("image fetch {url} failed: {e}"); // offline or transient: try again next time
+                status(StatusCode::NOT_FOUND)
+            }
         }
     }
 }

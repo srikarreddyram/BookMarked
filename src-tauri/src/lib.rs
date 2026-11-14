@@ -233,12 +233,33 @@ fn init_state(app: &tauri::App, started: Instant) -> Result<AppState, Box<dyn st
     for d in ["database", "covers", "authors", "backups", "logs", "cache"] {
         std::fs::create_dir_all(root.join(d))?;
     }
-    if let Ok(seed) = app.path().resolve("resources/catalogue.db.gz", tauri::path::BaseDirectory::Resource) {
-        match seed_catalogue(&paths.db, &seed) {
-            Ok(true) => log::info!("catalogue seeded from {}", seed.display()),
-            Ok(false) => {}
-            Err(e) => log::error!("catalogue seed failed: {e}"),
-        }
+    // Desktop ships the seed as a bundle resource file. On iOS/Android resources
+    // live inside the app package, so the seed is embedded with the web assets.
+    let seed_file = app
+        .path()
+        .resolve("resources/catalogue.db.gz", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.exists());
+    let seeded = match seed_file {
+        Some(seed) => seed_catalogue(&paths.db, &seed).map(|s| (s, seed.display().to_string())),
+        None => match app.asset_resolver().get("catalogue.db.gz".into()) {
+            Some(asset) => {
+                let tmp = root.join("cache").join("catalogue.db.gz");
+                std::fs::write(&tmp, &asset.bytes)
+                    .map_err(|e| e.into())
+                    .and_then(|_| seed_catalogue(&paths.db, &tmp))
+                    .map(|s| {
+                        let _ = std::fs::remove_file(&tmp);
+                        (s, "embedded assets".to_string())
+                    })
+            }
+            None => Ok((false, String::new())),
+        },
+    };
+    match seeded {
+        Ok((true, from)) => log::info!("catalogue seeded from {from}"),
+        Ok(_) => {}
+        Err(e) => log::error!("catalogue seed failed: {e}"),
     }
     let mut writer = db::open(&paths.db)?;
     let version = db::migrate(&mut writer)?;
