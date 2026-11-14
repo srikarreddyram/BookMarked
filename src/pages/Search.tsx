@@ -79,7 +79,7 @@ export default function SearchPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Search ${counts.data ? fmtNum(counts.data.works) : ""} books and ${counts.data ? fmtNum(counts.data.authors) : ""} authors`}
-            className="h-16 flex-1 bg-transparent font-serif text-[30px] text-ink outline-none placeholder:text-[22px] placeholder:text-muted"
+            className="h-14 min-w-0 flex-1 bg-transparent font-serif text-[22px] text-ink outline-none placeholder:text-[16px] placeholder:text-muted md:h-16 md:text-[30px] md:placeholder:text-[22px]"
           />
           {input && (
             <button onClick={() => setInput("")} className="text-faint hover:text-ink" aria-label="Clear">
@@ -111,7 +111,7 @@ export default function SearchPage() {
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-6 md:grid-cols-6">
+              <div className="grid grid-cols-3 gap-4 md:grid-cols-6 md:gap-6">
                 {authorHits.data.authors.slice(0, 6).map((a) => (
                   <Link key={a.id} to={`/author/${a.id}`} className="group min-w-0 text-center">
                     <Portrait author={a} className="mx-auto aspect-square w-full max-w-[112px] rounded-full ring-1 ring-line transition-transform duration-150 group-hover:-translate-y-0.5" initialsClass="text-[28px]" />
@@ -130,7 +130,7 @@ export default function SearchPage() {
           ) : (
             <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="tabular mr-auto text-[12.5px] text-muted">
+              <span className="tabular w-full text-[12.5px] text-muted md:mr-auto md:w-auto">
                 {results.data ? (
                   <>
                     {results.data.total >= 400 ? "400+" : results.data.total} {results.data.total === 1 ? "result" : "results"}
@@ -240,7 +240,7 @@ function Spotlight() {
   const w = q.data;
   if (!w) return <div className="h-[380px]" />;
   return (
-    <section className="mb-14 grid grid-cols-[210px_minmax(0,1fr)] items-center gap-12 pb-4 pt-6">
+    <section className="mb-10 grid grid-cols-[110px_minmax(0,1fr)] items-start gap-5 pb-4 pt-4 md:mb-14 md:grid-cols-[210px_minmax(0,1fr)] md:items-center md:gap-12 md:pt-6">
       <Backdrop coverId={w.primary_cover_id} height={620} />
       <Link to={`/book/${w.id}`} className="cover-hover block">
         <Cover coverId={w.primary_cover_id} title={w.title} author={firstAuthor(w.authors)} size="L" />
@@ -249,7 +249,7 @@ function Spotlight() {
         <div className="label mb-3" style={{ color: tone?.bright ?? "var(--accent-strong)" }}>
           Today's pick
         </div>
-        <Link to={`/book/${w.id}`} className="display block text-[52px] leading-[1] text-ink hover:underline decoration-white/20 underline-offset-8">
+        <Link to={`/book/${w.id}`} className="display block text-[28px] leading-[1.05] text-ink hover:underline decoration-white/20 underline-offset-8 md:text-[52px] md:leading-[1]">
           {w.title}
         </Link>
         <div className="mt-3 flex items-center gap-3 text-[15px] text-soft">
@@ -261,7 +261,7 @@ function Spotlight() {
             </span>
           )}
         </div>
-        <p className="prose-literary mt-5 line-clamp-4 max-w-[680px] text-[17px]">{w.description.replace(/[*_#>[\]]/g, "")}</p>
+        <p className="prose-literary mt-4 line-clamp-4 max-w-[680px] text-[15px] md:mt-5 md:text-[17px]">{w.description.replace(/[*_#>[\]]/g, "")}</p>
         <div className="mt-6 flex gap-2">
           {w.reading_status ? (
             <span className="inline-flex h-9 items-center text-[13px] text-accent">In your library</span>
@@ -338,7 +338,7 @@ function AuthorResults({ hits, correction, q }: { hits: AuthorHit[] | undefined;
                 <div className="truncate text-[12.5px] text-muted">{[life, a.nationality, a.occupation?.split(", ")[0]].filter(Boolean).join(" · ")}</div>
                 {a.top_work && <div className="truncate font-serif text-[13.5px] italic text-faint">Best known for {a.top_work}</div>}
               </div>
-              <div className="tabular w-28 text-right text-[12.5px] text-muted">
+              <div className="tabular hidden w-28 text-right text-[12.5px] text-muted sm:block">
                 {a.work_count} {a.work_count === 1 ? "book" : "books"}
               </div>
               <div className="tabular w-24 text-right text-[12.5px]">{a.read ? <span className="text-accent">{a.read} read</span> : a.in_library ? <span className="text-faint">{a.in_library} in library</span> : null}</div>

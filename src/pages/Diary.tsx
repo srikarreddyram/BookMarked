@@ -62,7 +62,7 @@ function Timeline({ year, sessions }: { year: number | null; sessions: boolean }
                 <span className="tabular w-8 text-right font-serif text-[22px] text-faint">
                   {e.precision === "day" && e.date ? Number(e.date.slice(8, 10)) : ""}
                 </span>
-                <span className={cn("label w-20", e.kind === "finished" && "text-accent", e.kind === "dnf" && "text-danger")}>{KIND_LABEL[e.kind]}</span>
+                <span className={cn("label hidden w-20 sm:inline", e.kind === "finished" && "text-accent", e.kind === "dnf" && "text-danger")}>{KIND_LABEL[e.kind]}</span>
                 {e.kind !== "session" ? (
                   <Link to={`/book/${e.work_id}`} className="w-9 shrink-0">
                     <Cover coverId={e.primary_cover_id} title={e.title} size="S" />
@@ -145,7 +145,7 @@ function Calendar() {
           const iso = d >= 1 && d <= days ? `${ym.y}-${String(ym.m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null;
           const info = iso ? q.data?.get(iso) : undefined;
           return (
-            <div key={i} className={cn("min-h-[124px] border-b border-r border-line p-1.5", !iso && "bg-elev/40")}>
+            <div key={i} className={cn("min-h-[64px] border-b border-r border-line p-1 md:min-h-[124px] md:p-1.5", !iso && "bg-elev/40")}>
               {iso && (
                 <>
                   <div className="flex items-center justify-between">

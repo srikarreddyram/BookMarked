@@ -70,7 +70,7 @@ export default function LibraryPage() {
     <div className="fade-in">
       <PageHeader title="Library" sub={counts.data ? `${counts.data.all} books` : " "}>
         <Button variant="ghost" onClick={() => setAddManual(true)}>
-          <Plus size={14} /> Add a book not in the catalogue
+          <Plus size={14} /> <span className="hidden sm:inline">Add a book not in the catalogue</span><span className="sm:hidden">Add by hand</span>
         </Button>
       </PageHeader>
 
@@ -98,7 +98,7 @@ export default function LibraryPage() {
           value={filters.text ?? ""}
           onChange={(e) => setFilters({ ...filters, text: e.target.value || null })}
           placeholder="Filter by title or author"
-          className="w-56"
+          className="w-full sm:w-56"
         />
         <FilterPopover filters={filters} onChange={setFilters} active={activeFilters} />
         {activeFilters > 0 && (
@@ -118,7 +118,7 @@ export default function LibraryPage() {
           <IconButton label="List" active={view === "list"} onClick={() => changeView("list")}>
             <List size={15} />
           </IconButton>
-          <IconButton label="Table" active={view === "table"} onClick={() => changeView("table")}>
+          <IconButton label="Table" active={view === "table"} onClick={() => changeView("table")} className="hidden md:inline-flex">
             <Table2 size={15} />
           </IconButton>
         </div>
@@ -133,7 +133,7 @@ export default function LibraryPage() {
           </Empty>
         )
       ) : view === "grid" ? (
-        <VirtualGrid works={rows.data ?? []} />
+        <VirtualGrid works={rows.data ?? []} min={window.innerWidth < 768 ? 100 : 128} gap={window.innerWidth < 768 ? 14 : 22} />
       ) : view === "list" ? (
         <VirtualList rows={rows.data ?? []} />
       ) : (

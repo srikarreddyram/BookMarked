@@ -30,14 +30,14 @@ export default function Author() {
   return (
     <div className="fade-in">
       <Backdrop coverId={signature?.primary_cover_id} height={560} />
-      <header className="grid grid-cols-[200px_minmax(0,1fr)] gap-12 border-b border-white/10 pb-10 pt-14">
+      <header className="grid grid-cols-[96px_minmax(0,1fr)] gap-5 border-b border-white/10 pb-8 pt-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-12 md:pb-10 md:pt-14">
         <figure>
           <Portrait author={au} className="aspect-[4/5] w-full rounded-xs shadow-2xl shadow-black/50" initialsClass="text-[52px]" />
           {au.portrait_attribution && au.portrait_url && <figcaption className="mt-2 text-[10.5px] leading-snug text-faint">{au.portrait_attribution}</figcaption>}
         </figure>
         <div className="min-w-0">
           <div className="label mb-3">Author</div>
-          <h1 className="display selectable text-[60px] leading-[1]">{au.name}</h1>
+          <h1 className="display selectable text-[32px] leading-[1.02] md:text-[60px] md:leading-[1]">{au.name}</h1>
           <div className="mt-3 text-[14px] text-muted">
             {[born && died ? `${born} – ${died}` : born ? `Born ${born}` : null, au.nationality, au.occupation].filter(Boolean).join(" · ")}
           </div>
@@ -190,7 +190,7 @@ function WorksBrowser({ works, deathYear }: { works: AuthorWork[]; deathYear: nu
               </div>
             )}
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-x-6 gap-y-7">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))] md:gap-x-6 md:gap-y-7">
             {g.works.map((w) => (
               <BookTile key={w.id} work={w} sub={g.badge(w)} />
             ))}

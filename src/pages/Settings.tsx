@@ -201,7 +201,7 @@ function ExportImport() {
 
   return (
     <Section title="Export & import">
-      <div className="grid grid-cols-[180px_1fr] gap-y-3 text-[13px]">
+      <div className="grid grid-cols-1 gap-y-3 text-[13px] md:grid-cols-[180px_1fr]">
         <span className="text-muted">Everything</span>
         <div>
           <Button size="sm" onClick={() => exp(`bookmarked-${stamp()}.json`, exportJson().then((j) => JSON.stringify(j, null, 2)), "json")}>
@@ -509,7 +509,7 @@ function SignedIn({ account, sync, onChange }: { account: Account; sync: SyncSta
           View my profile
         </Link>
       </div>
-      <div className="grid grid-cols-[180px_1fr] items-center gap-y-3 text-[13px]">
+      <div className="grid grid-cols-1 items-start gap-y-2 text-[13px] md:grid-cols-[180px_1fr] md:items-center md:gap-y-3">
         <span className="text-muted">Who can see my profile</span>
         <div className="flex gap-2">
           {(["private", "friends", "public"] as const).map((v) => (

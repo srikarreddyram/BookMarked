@@ -307,10 +307,10 @@ export const MenuLabel = ({ children }: { children: ReactNode }) => <Dropdown.La
 
 export function PageHeader({ eyebrow, title, children, sub }: { eyebrow?: ReactNode; title: ReactNode; children?: ReactNode; sub?: ReactNode }) {
   return (
-    <header className="mb-8 flex items-end justify-between gap-6 border-b border-line pb-5">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4 md:mb-8 md:gap-6 md:pb-5">
       <div className="min-w-0">
         {eyebrow && <div className="label mb-2">{eyebrow}</div>}
-        <h1 className="display text-[40px] text-ink">{title}</h1>
+        <h1 className="display text-[32px] text-ink md:text-[40px]">{title}</h1>
         {sub && <div className="mt-2 text-[13.5px] text-muted">{sub}</div>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
@@ -384,7 +384,7 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-6 border-b border-line", className)} role="tablist">
+    <div className={cn("flex items-center gap-5 overflow-x-auto border-b border-line [scrollbar-width:none] md:gap-6", className)} role="tablist">
       {items.map((it) => (
         <button
           key={it.value}
@@ -392,7 +392,7 @@ export function Tabs<T extends string>({
           aria-selected={value === it.value}
           onClick={() => onChange(it.value)}
           className={cn(
-            "-mb-px border-b py-2 text-[13px] transition-colors",
+            "-mb-px shrink-0 whitespace-nowrap border-b py-2 text-[13px] transition-colors",
             value === it.value ? "border-ink text-ink" : "border-transparent text-muted hover:text-soft",
           )}
         >

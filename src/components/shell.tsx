@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { BarChart3, CalendarDays, Users, Home, Library, ListOrdered, Search, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, MoreHorizontal, Users, Home, Library, ListOrdered, Search, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { firstAuthor } from "../lib/format";
@@ -252,6 +252,69 @@ export function ShortcutList() {
   );
 }
 
+/** Phone navigation: five tabs; the rest live under More. */
+function TabBar({ onSearch }: { onSearch: () => void }) {
+  const [more, setMore] = useState(false);
+  const loc = useLocation();
+  const account = useQuery({ queryKey: ["account"], queryFn: getAccount });
+  const requests = useQuery({ queryKey: ["social", "requests"], queryFn: social.requests, enabled: !!account.data, refetchInterval: 120_000, retry: false });
+  const tabs = [
+    { to: "/", label: "Home", icon: Home },
+    { to: "/search", label: "Search", icon: Search },
+    { to: "/library", label: "Library", icon: Library },
+    { to: "/friends", label: "Friends", icon: Users, badge: requests.data?.incoming.length },
+  ];
+  const moreItems = [
+    { to: "/diary", label: "Diary", icon: CalendarDays },
+    { to: "/lists", label: "Lists", icon: ListOrdered },
+    { to: "/stats", label: "Statistics", icon: BarChart3 },
+    { to: "/settings", label: "Settings & data", icon: Settings },
+  ];
+  const moreActive = moreItems.some((m) => loc.pathname.startsWith(m.to));
+  return (
+    <>
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-bg/95 backdrop-blur md:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        aria-label="Main"
+      >
+        {tabs.map(({ to, label, icon: Icon, badge }) => (
+          <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => cn("relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 text-[10.5px]", isActive ? "text-ink" : "text-faint")}>
+            {({ isActive }) => (
+              <>
+                <Icon size={21} strokeWidth={isActive ? 2 : 1.6} className={isActive ? "text-accent" : ""} />
+                {label}
+                {badge ? <span className="absolute right-[calc(50%-18px)] top-1.5 h-2 w-2 rounded-full bg-accent" /> : null}
+              </>
+            )}
+          </NavLink>
+        ))}
+        <button onClick={() => setMore(true)} className={cn("flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 text-[10.5px]", moreActive ? "text-ink" : "text-faint")}>
+          <MoreHorizontal size={21} strokeWidth={moreActive ? 2 : 1.6} className={moreActive ? "text-accent" : ""} />
+          More
+        </button>
+      </nav>
+      <DialogPrimitive.Root open={more} onOpenChange={setMore}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/50 fade-in md:hidden" />
+          <DialogPrimitive.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border-t border-line bg-elev p-3 fade-in md:hidden" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+            <DialogPrimitive.Title className="label px-2 pb-2 pt-1">More</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">Other sections</DialogPrimitive.Description>
+            {moreItems.map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} onClick={() => setMore(false)} className="flex h-12 items-center gap-4 rounded-md px-3 text-[15px] text-soft active:bg-hover">
+                <Icon size={19} strokeWidth={1.6} /> {label}
+              </NavLink>
+            ))}
+            <button onClick={() => (setMore(false), onSearch())} className="flex h-12 w-full items-center gap-4 rounded-md px-3 text-[15px] text-soft active:bg-hover">
+              <Search size={19} strokeWidth={1.6} /> Quick find
+            </button>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+    </>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
@@ -298,14 +361,18 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-full">
-      <Sidebar onSearch={() => setPalette(true)} />
+      <div className="hidden md:flex">
+        <Sidebar onSearch={() => setPalette(true)} />
+      </div>
       <main ref={scrollRef} id="main-scroll" className="scroll-area relative flex-1">
         <div id="page-backdrop" className="pointer-events-none absolute inset-x-0 top-0 z-0" />
-        <div className="titlebar-drag sticky top-0 z-10 h-8" />
+        <div className="titlebar-drag sticky top-0 z-10 hidden h-8 md:block" />
+        <div className="sticky top-0 z-10 md:hidden" style={{ height: "env(safe-area-inset-top)" }} />
         <ScrollParentProvider value={scrollEl}>
-          <div className="relative z-[1] mx-auto max-w-[1240px] px-12 pb-24 pt-4">{children}</div>
+          <div className="relative z-[1] mx-auto max-w-[1240px] px-4 pb-[calc(84px+env(safe-area-inset-bottom))] pt-3 md:px-12 md:pb-24 md:pt-4">{children}</div>
         </ScrollParentProvider>
       </main>
+      <TabBar onSearch={() => setPalette(true)} />
       <CommandPalette open={palette} onOpenChange={setPalette} />
       <Dialog open={help} onOpenChange={setHelp} title="Keyboard shortcuts">
         <ShortcutList />

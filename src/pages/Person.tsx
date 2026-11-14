@@ -22,11 +22,11 @@ export default function Person() {
   const year = new Date().getFullYear();
   return (
     <div className="fade-in">
-      <header className="flex items-end gap-8 border-b border-line pb-8 pt-10">
+      <header className="flex flex-wrap items-end gap-5 border-b border-line pb-6 pt-6 md:gap-8 md:pb-8 md:pt-10">
         <Avatar name={p.display_name} username={p.username} size={112} />
         <div className="min-w-0 flex-1">
           <div className="label mb-2">Reader</div>
-          <h1 className="display text-[52px] leading-[1]">{p.display_name}</h1>
+          <h1 className="display text-[32px] leading-[1] md:text-[52px]">{p.display_name}</h1>
           <div className="mt-3 text-[14px] text-muted">
             @{p.username} · joined {fmtDate(p.joined)}
             {p.relation === "self" && <span className="ml-2 text-faint">· this is how your friends see you</span>}

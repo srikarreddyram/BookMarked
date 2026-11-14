@@ -38,16 +38,16 @@ export default function Book() {
   return (
     <article className="fade-in">
       <Backdrop coverId={w.primary_cover_id} height={620} />
-      <div className="grid grid-cols-[272px_minmax(0,1fr)] gap-14 pt-16">
+      <div className="grid grid-cols-1 gap-8 pt-6 md:grid-cols-[272px_minmax(0,1fr)] md:gap-14 md:pt-16">
         <aside>
-          <div className="sticky top-12">
+          <div className="mx-auto max-w-[220px] md:sticky md:top-12 md:max-w-none">
             <Cover coverId={w.primary_cover_id} title={w.title} author={w.authors[0]?.name} size="L" />
             <PersonalPanel work={w} pb={p} />
           </div>
         </aside>
 
         <div className="min-w-0">
-          <header className="border-b border-white/10 pb-7 pt-6">
+          <header className="border-b border-white/10 pb-6 md:pb-7 md:pt-6">
             {w.series.length > 0 && (
               <div className="label mb-3 flex flex-wrap gap-x-4">
                 {w.series.map((s) => (
@@ -58,7 +58,7 @@ export default function Book() {
                 ))}
               </div>
             )}
-            <h1 className="display selectable text-[58px] leading-[1.02]">{w.title}</h1>
+            <h1 className="display selectable text-[34px] leading-[1.04] md:text-[58px] md:leading-[1.02]">{w.title}</h1>
             {w.subtitle && <div className="selectable mt-2 font-serif text-[21px] italic text-muted">{w.subtitle}</div>}
             <div className="mt-4 flex flex-wrap items-baseline gap-x-2 text-[15px] text-muted">
               {w.authors.length ? (
@@ -201,7 +201,7 @@ function Ratings({ ratings, personal }: { ratings: ExternalRating[]; personal: n
           </div>
         );
       })}
-      <div className="min-w-[120px] border-l border-line pl-10">
+      <div className="min-w-[120px] md:border-l md:border-line md:pl-10">
         <dt className="label text-accent">You</dt>
         <dd className="mt-1">
           {personal != null ? (
@@ -742,7 +742,7 @@ function Editions({ work, pb }: { work: WorkDetail; pb: PersonalBook | undefined
       <p className="mb-4 text-[12.5px] text-muted">
         {work.editions.length} of {fmtNum(work.edition_count)} known editions are stored locally. Choose yours to use its page count.
       </p>
-      <table className="w-full text-left text-[13px]">
+      <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-[13px]">
         <thead>
           <tr className="label border-b border-line">
             <th className="py-2 font-semibold">Publisher</th>
@@ -776,7 +776,7 @@ function Editions({ work, pb }: { work: WorkDetail; pb: PersonalBook | undefined
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Backdrop } from "../components/backdrop";
 import { Cover, Portrait, Shelf, Stars } from "../components/book";
 import { Heatmap } from "../components/heatmap";
-import { Button, Checkbox, Dialog, Empty, Input, Section } from "../components/ui";
+import { Button, Checkbox, cn, Dialog, Empty, Input, Section } from "../components/ui";
 import { firstAuthor, fmtNum, pct } from "../lib/format";
 import { useDbMutation, useDbQuery } from "../lib/hooks";
 import { catalogueCounts, discoveryShelf } from "../lib/repo/catalogue";
@@ -37,9 +37,9 @@ export default function Home() {
   return (
     <div className="fade-in">
       <Backdrop coverId={heroBook?.primary_cover_id} height={640} />
-      <div className="flex items-center gap-5 pt-2 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-[12.5px] text-muted">
         <span className="label text-soft">{today}</span>
-        <nav className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 md:ml-auto md:gap-x-5">
           <QuickAction onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}>Add a book</QuickAction>
           <QuickAction onClick={() => nav("/library?status=read")}>Write a review</QuickAction>
           <QuickAction onClick={async () => nav(`/lists/${await newList.mutateAsync(undefined)}`)}>New list</QuickAction>
@@ -79,7 +79,7 @@ function Welcome({ works }: { works: number }) {
   return (
     <>
       <header className="pb-14 pt-24">
-        <h1 className="display max-w-[880px] text-[72px] leading-[0.98]">A library of your own.</h1>
+        <h1 className="display max-w-[880px] text-[44px] leading-[0.98] md:text-[72px]">A library of your own.</h1>
         <p className="prose-literary mt-6 max-w-[620px] text-[19px]">
           {fmtNum(works)} books, searchable offline. Mark what you've read and what you want to, rate in half-stars, review, keep a diary
           of every reading, and see your year take shape.
@@ -130,7 +130,7 @@ function Hero({ reading, fallback, yearBooks }: { reading: LibraryRow[] | undefi
         <div className="label mb-4" style={{ color: tone?.bright }}>
           Nothing on the go
         </div>
-        <h1 className="display max-w-[900px] text-[64px] leading-[1]">
+        <h1 className="display max-w-[900px] text-[38px] leading-[1] md:text-[64px]">
           {yearBooks} {yearBooks === 1 ? "book" : "books"} finished in {YEAR}.
         </h1>
         {fallback && (
@@ -142,7 +142,7 @@ function Hero({ reading, fallback, yearBooks }: { reading: LibraryRow[] | undefi
     );
   }
   return (
-    <section className="grid grid-cols-[230px_minmax(0,1fr)] items-end gap-12 pb-16 pt-14">
+    <section className="grid grid-cols-[118px_minmax(0,1fr)] items-end gap-5 pb-10 pt-8 md:grid-cols-[230px_minmax(0,1fr)] md:gap-12 md:pb-16 md:pt-14">
       <Link to={`/book/${book.id}`} className="cover-hover block">
         <Cover coverId={book.primary_cover_id} title={book.title} author={firstAuthor(book.authors)} size="L" />
       </Link>
@@ -150,11 +150,13 @@ function Hero({ reading, fallback, yearBooks }: { reading: LibraryRow[] | undefi
         <div className="label mb-4" style={{ color: tone?.bright ?? "var(--accent-strong)" }}>
           Continue reading
         </div>
-        <Link to={`/book/${book.id}`} className="display block text-[60px] leading-[0.98] text-ink hover:underline decoration-white/20 underline-offset-8">
+        <Link to={`/book/${book.id}`} className="display block text-[30px] leading-[1] text-ink hover:underline decoration-white/20 underline-offset-8 md:text-[60px] md:leading-[0.98]">
           {book.title}
         </Link>
-        <div className="mt-3 text-[16px] text-soft">{firstAuthor(book.authors)}</div>
-        <HeroProgress book={book} accent={tone?.bright} />
+        <div className="mt-2 text-[14px] text-soft md:mt-3 md:text-[16px]">{firstAuthor(book.authors)}</div>
+        <div className="hidden md:block">
+          <HeroProgress book={book} accent={tone?.bright} />
+        </div>
         {reading.length > 1 && (
           <div className="mt-8 flex items-center gap-4">
             <span className="label">Also reading</span>
@@ -165,6 +167,9 @@ function Hero({ reading, fallback, yearBooks }: { reading: LibraryRow[] | undefi
             ))}
           </div>
         )}
+      </div>
+      <div className="col-span-2 md:hidden">
+        <HeroProgress book={book} accent={tone?.bright} />
       </div>
     </section>
   );
@@ -178,9 +183,9 @@ function HeroProgress({ book, accent }: { book: LibraryRow; accent?: string }) {
   const finish = useDbMutation(() => setStatus(book.personal_book_id!, "read"), { success: `Finished “${book.title}”` });
   const p = pct(book.current_page, book.total_pages);
   return (
-    <div className="mt-8 max-w-[620px]">
-      <div className="flex items-baseline justify-between">
-        <span className="tabular font-serif text-[34px] leading-none text-ink">
+    <div className="mt-1 max-w-[620px] md:mt-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="tabular font-serif text-[28px] leading-none text-ink md:text-[34px]">
           {p}
           <span className="text-[18px] text-muted">%</span>
         </span>
@@ -193,7 +198,7 @@ function HeroProgress({ book, accent }: { book: LibraryRow; accent?: string }) {
         <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${p}%`, background: accent ?? "var(--accent)" }} />
       </div>
       <form
-        className="mt-5 flex items-center gap-2"
+        className="mt-4 flex flex-wrap items-center gap-2 md:mt-5"
         onSubmit={(e) => {
           e.preventDefault();
           const n = Number(page);
@@ -201,7 +206,7 @@ function HeroProgress({ book, accent }: { book: LibraryRow; accent?: string }) {
           setPage("");
         }}
       >
-        <Input type="number" min={0} value={page} onChange={(e) => setPage(e.target.value)} placeholder="I'm on page…" className="h-9 w-40 border-white/15 bg-black/25 backdrop-blur" aria-label="Current page" />
+        <Input type="number" min={0} value={page} onChange={(e) => setPage(e.target.value)} placeholder="I'm on page…" className="h-9 w-[132px] border-white/15 bg-black/25 backdrop-blur md:w-40" aria-label="Current page" />
         <Button variant="primary" className="h-9" disabled={!page}>
           Update
         </Button>
@@ -233,11 +238,11 @@ function Numbers() {
   ];
   return (
     <section className="mb-14">
-      <div className="grid grid-cols-4 border-y border-line">
+      <div className="grid grid-cols-2 border-y border-line md:grid-cols-4">
         {figures.map((f, i) => (
-          <div key={f.label} className={i ? "border-l border-line px-7 py-6" : "py-6 pr-7"}>
+          <div key={f.label} className={cn("py-5 md:py-6", i % 2 ? "border-l border-line pl-4 md:px-7" : "pr-4 md:pr-7", i >= 2 && "border-t border-line md:border-t-0", i === 2 && "md:border-l md:pl-7")}>
             <div className="label">{f.label}</div>
-            <div className="tabular mt-3 font-serif text-[46px] leading-none text-ink">
+            <div className="tabular mt-3 font-serif text-[34px] leading-none text-ink md:text-[46px]">
               {f.value}
               {f.unit && <span className="text-[22px] text-faint">{f.unit}</span>}
             </div>
@@ -350,7 +355,7 @@ function Authors() {
       {q.data && !q.data.length ? (
         <Empty>Read a few books and your authors will gather here.</Empty>
       ) : (
-        <div className="grid grid-cols-3 gap-6 md:grid-cols-6">
+        <div className="grid grid-cols-3 gap-4 md:grid-cols-6 md:gap-6">
           {q.data?.map((a) => {
             return (
               <Link key={a.id} to={`/author/${a.id}`} className="group text-center">

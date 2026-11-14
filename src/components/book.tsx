@@ -386,7 +386,7 @@ export function QuickAdd({ work }: { work: WorkCard }) {
         e.stopPropagation();
         add.mutate(undefined);
       }}
-      className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-sm bg-black/70 text-white/90 opacity-0 transition-opacity hover:text-white group-hover:opacity-100"
+      className="absolute right-1.5 top-1.5 hidden h-7 w-7 items-center justify-center rounded-sm bg-black/70 text-white/90 opacity-0 transition-opacity hover:text-white group-hover:opacity-100 md:flex"
     >
       <BookmarkPlus size={15} />
     </button>
@@ -544,13 +544,13 @@ export function BookRow({ work, index, right, extra }: { work: WorkCard; index?:
           {extra}
         </div>
         {right}
-        <div className="w-20 shrink-0 text-right">{work.rating != null && <Stars value={work.rating} size={11} />}</div>
-        <div className="tabular w-16 shrink-0 text-right text-[12px] text-faint">
+        <div className="hidden w-20 shrink-0 text-right sm:block">{work.rating != null && <Stars value={work.rating} size={11} />}</div>
+        <div className="tabular hidden w-16 shrink-0 text-right text-[12px] text-faint sm:block">
           {work.ol_rating != null ? (
             <span title={`Open Library · ${work.ol_count} ratings`}>{work.ol_rating.toFixed(1)}</span>
           ) : null}
         </div>
-        <BookMenuButton work={work} className="opacity-0 group-hover:opacity-100 focus:opacity-100" />
+        <BookMenuButton work={work} className="md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100" />
       </div>
     </BookContextMenu>
   );
