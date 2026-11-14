@@ -1,9 +1,11 @@
-import { Search as SearchIcon, X } from "lucide-react";
+import { ScanLine, Search as SearchIcon, X } from "lucide-react";
+import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Backdrop } from "../components/backdrop";
 import { BookRow, Cover, CoverRow, Portrait, Shelf } from "../components/book";
 import { firstAuthor, lifeDate } from "../lib/format";
+import { isMobileApp, scanIsbn } from "../lib/platform";
 import { addToLibrary } from "../lib/repo/library";
 import { useCoverTone } from "../lib/tone";
 import { Button, Empty, Section, Select, Tabs } from "../components/ui";
@@ -86,6 +88,7 @@ export default function SearchPage() {
               <X size={18} />
             </button>
           )}
+          {isMobileApp && <ScanButton />}
         </div>
       </div>
 
@@ -347,5 +350,27 @@ function AuthorResults({ hits, correction, q }: { hits: AuthorHit[] | undefined;
         })}
       </div>
     </div>
+  );
+}
+
+/** Phone only: scan a book's barcode and jump straight to it. */
+function ScanButton() {
+  const nav = useNavigate();
+  const go = async () => {
+    try {
+      const isbn = await scanIsbn();
+      if (!isbn) return toast("No ISBN barcode found. Try the barcode on the back cover.");
+      const res = await searchWorks(isbn);
+      if (res.works.length === 1) nav(`/book/${res.works[0].id}`);
+      else nav(`/search?q=${isbn}`);
+      if (!res.works.length) toast(`ISBN ${isbn} isn't in the catalogue. You can add the book by hand from the Library.`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+  return (
+    <button onClick={go} className="flex h-10 items-center gap-1.5 rounded-full border border-line-strong px-3 text-[13px] text-soft" aria-label="Scan a barcode">
+      <ScanLine size={16} /> Scan
+    </button>
   );
 }

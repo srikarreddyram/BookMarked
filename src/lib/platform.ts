@@ -7,6 +7,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { tauriDb, type Db } from "./db";
 
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export const isAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+export const isMobileApp = isTauri && typeof navigator !== "undefined" && /iPhone|iPad|Android/i.test(navigator.userAgent);
 
 export function createDb(): Db {
   if (isTauri) return tauriDb(invoke);
@@ -23,7 +25,8 @@ export function createDb(): Db {
 }
 
 const b64url = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const imgBase = () => (isTauri ? "bmimg://localhost" : "/__dev/img");
+// Custom schemes are served as http://<scheme>.localhost on Android (and Windows).
+const imgBase = () => (isTauri ? (isAndroid ? "http://bmimg.localhost" : "bmimg://localhost") : "/__dev/img");
 
 export type CoverSize = "S" | "M" | "L";
 
@@ -104,4 +107,16 @@ export async function openExternal(url: string) {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(url);
   } else window.open(url, "_blank", "noopener");
+}
+
+/** Opens the camera and returns an ISBN read from a book's EAN-13 barcode (phones only). */
+export async function scanIsbn(): Promise<string | null> {
+  if (!isMobileApp) return null;
+  const { scan, Format, checkPermissions, requestPermissions } = await import("@tauri-apps/plugin-barcode-scanner");
+  let perm = await checkPermissions();
+  if (perm !== "granted") perm = await requestPermissions();
+  if (perm !== "granted") throw new Error("Camera access is needed to scan barcodes. You can allow it in Settings.");
+  const result = await scan({ windowed: false, formats: [Format.EAN13, Format.EAN8, Format.UPC_A] });
+  const digits = (result?.content ?? "").replace(/\D/g, "");
+  return digits.length === 13 || digits.length === 10 ? digits : null;
 }
