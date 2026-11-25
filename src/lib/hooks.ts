@@ -9,7 +9,9 @@ export const queryClient = new QueryClient({
 
 /** Local DB reads: a query keyed by name + args. */
 export function useDbQuery<T>(key: QueryKey, fn: () => Promise<T>, enabled = true) {
-  return useQuery({ queryKey: key, queryFn: fn, enabled });
+  // "Nothing found" lookups return undefined, which TanStack Query rejects; store null instead.
+  // Callers already treat the value as optional (data?.x / !data), so null behaves the same.
+  return useQuery({ queryKey: key, queryFn: async () => ((await fn()) ?? null) as T, enabled });
 }
 
 /**
