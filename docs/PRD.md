@@ -293,7 +293,7 @@ Every insert is `INSERT … ON CONFLICT(open_library_key) DO UPDATE` on catalogu
 
 ## 8. Design system
 
-- **Dark first.** `--bg #14181C`, `--bg-elev #1D232A`, `--bg-elev-2 #252C34`, `--text #F1F1F1`, `--text-muted #9AA4AE`, `--accent #16A085`, plus warm highlight `--gold #E5B567` for ratings and favourites. A light theme with equivalent tokens is available.
+- **Identity: bottle green and brass** (revised 26 Nov 2026, replacing a palette that echoed Letterboxd). Dark: `--bg #0F1F1A`, `--bg-elev #142823`, `--bg-elev-2 #1B332D`, `--text #EDE7D9` cream, `--text-muted #9DB0A6` sage, `--accent #D4A85A` brass, `--gold #E8BE62` gilt stars, `--danger #E07A5F` coral favourites, `--mist #8FC1B5` verdigris for reading and want-to-read markers. Light: cream paper `#F4EFE3` with bottle-green ink `#13241F` and accent `#1F4D40`. Wordmark and section running heads are set in italic serif (Newsreader); interface text is Inter.
 - **Type.** Inter (UI) and Newsreader (serif for titles, descriptions and reviews), bundled locally so they work offline.
 - **Covers are the hero.** Fixed 2:3 aspect ratio, subtle 1px inner border, hover lift and shadow. Missing covers get a generated typographic cover (title and author on a colour derived from a hash).
 - **Layout.** Persistent left sidebar (Home, Search, Library, Diary, Lists, Stats, then Settings). Content max-width of 1280 px with generous whitespace.

@@ -409,7 +409,7 @@ function PosterActions({ work }: { work: WorkCard }) {
       <button aria-label="Favourite" title="Favourite" onClick={stop(() => fav.mutate(undefined))} className={cn(btn, work.is_favourite && "text-danger hover:text-danger")}>
         <Heart size={14} className={work.is_favourite ? "fill-current" : ""} />
       </button>
-      <button aria-label="Want to read" title={work.reading_status === "want_to_read" ? "On your want-to-read list" : "Want to read"} onClick={stop(() => want.mutate(undefined))} className={cn(btn, work.reading_status === "want_to_read" && "text-sky-300 hover:text-sky-300")}>
+      <button aria-label="Want to read" title={work.reading_status === "want_to_read" ? "On your want-to-read list" : "Want to read"} onClick={stop(() => want.mutate(undefined))} className={cn(btn, work.reading_status === "want_to_read" && "text-mist hover:text-mist")}>
         <BookmarkPlus size={15} />
       </button>
     </div>
@@ -418,7 +418,7 @@ function PosterActions({ work }: { work: WorkCard }) {
 
 // ───────────── Cards, grids, rows ─────────────
 
-const STATUS_DOT: Partial<Record<ReadingStatus, string>> = { reading: "bg-sky-400", want_to_read: "bg-faint", dnf: "bg-danger" };
+const STATUS_DOT: Partial<Record<ReadingStatus, string>> = { reading: "bg-mist", want_to_read: "bg-faint", dnf: "bg-danger" };
 
 /** A cover in a wall. "poster" shows only the cover with a tiny status line; "titled" adds title and a caption. */
 export function BookTile({ work, sub, variant }: { work: WorkCard; sub?: string | null; variant?: "poster" | "titled"; showMeta?: boolean }) {

@@ -278,7 +278,7 @@ function ActionPanel({ work, pb, onReview }: { work: WorkDetail; pb: PersonalBoo
           <Heart size={23} strokeWidth={1.6} className={pb?.is_favourite ? "fill-current" : ""} />
           Favourite
         </button>
-        <button className={toggle(pb?.reading_status === "want_to_read", "text-sky-300")} onClick={() => toggleWant.mutate(undefined)} aria-pressed={pb?.reading_status === "want_to_read"}>
+        <button className={toggle(pb?.reading_status === "want_to_read", "text-mist")} onClick={() => toggleWant.mutate(undefined)} aria-pressed={pb?.reading_status === "want_to_read"}>
           <BookmarkPlus size={23} strokeWidth={1.6} />
           Want to read
         </button>

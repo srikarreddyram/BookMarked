@@ -7,10 +7,10 @@
 Track what you read, rate it in half-stars, write about it, and see your reading life take shape. Your library lives on your Mac, not in someone else's cloud.
 
 ![macOS](https://img.shields.io/badge/macOS-11%2B-1d232a?logo=apple&logoColor=white)
-![Tauri 2](https://img.shields.io/badge/Tauri-2-16a085?logo=tauri&logoColor=white)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-d4a85a?logo=tauri&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-1d232a?logo=react)
 ![SQLite](https://img.shields.io/badge/SQLite-FTS5-1d232a?logo=sqlite)
-![License: MIT](https://img.shields.io/badge/License-MIT-16a085)
+![License: MIT](https://img.shields.io/badge/License-MIT-d4a85a)
 
 ![Home: continue reading, by the numbers, reading activity](docs/screenshots/home.jpg)
 
@@ -36,11 +36,11 @@ Most reading apps are social networks first and libraries second, and your histo
 </tr>
 <tr>
 <td><img src="docs/screenshots/discover.jpg" alt="Discover"/><br/><b>Search & discover</b>: instant offline search across titles, authors, series, subjects and ISBNs, with typo correction; a daily pick and shelves built from real readership data.</td>
-<td><img src="docs/screenshots/author-series.jpg" alt="Author page grouped by series"/><br/><b>Authors</b>: portraits and biographies from Wikidata; works grouped by <i>era</i> (early, middle and late career) or by <i>series</i> in reading order.</td>
+<td><img src="docs/screenshots/author.jpg" alt="Author page"/><br/><b>Authors</b>: portraits and biographies from Wikidata; works grouped by <i>era</i> (early, middle and late career) or by <i>series</i> in reading order.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/stats.jpg" alt="Statistics"/><br/><b>Statistics</b>: books and pages per month and year, a reading-day heatmap, rating and decade distributions, streaks, and time to finish.</td>
-<td><img src="docs/screenshots/friends.jpg" alt="Friends feed"/><br/><b>Friends</b>: an activity feed, profiles, and a "friends who read this" panel on every book, with per-review and per-list privacy.</td>
+<td><img src="docs/screenshots/diary.jpg" alt="Diary"/><br/><b>Diary</b>: every finished book as a reading log, with your rating, favourites, re-reads and reviews at a glance.</td>
 </tr>
 </table>
 

@@ -40,7 +40,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
           <svg width="13" height="18" viewBox="0 0 16 22" aria-hidden>
             <path d="M1 1h14v20l-7-5.2L1 21z" fill="var(--accent)" />
           </svg>
-          <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">bookmarked</span>
+          <span className="font-serif text-[22px] italic leading-none tracking-[-0.01em] text-ink">Bookmarked</span>
         </Link>
         <nav className="no-drag flex items-center gap-5 text-[13px] font-medium">
           {NAV.filter((n) => n.to !== "/search").map(({ to, label }) => (
@@ -68,7 +68,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
             <Kbd>⌘K</Kbd>
           </button>
           <button onClick={onSearch} className="flex h-8 items-center gap-1 rounded-full bg-accent px-3.5 text-[12.5px] font-semibold text-accent-ink hover:bg-accent-strong">
-            <Plus size={14} strokeWidth={2.5} /> Log
+            <Plus size={14} strokeWidth={2.5} /> Add a book
           </button>
           <NavLink to="/settings" aria-label="Settings & account" className="ml-1 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-ink">
             {user ? <Avatar name={user.display_name} username={user.username} size={28} /> : <Settings size={17} strokeWidth={1.7} />}
@@ -87,7 +87,7 @@ function MobileTop({ onSearch }: { onSearch: () => void }) {
         <svg width="12" height="17" viewBox="0 0 16 22" aria-hidden>
           <path d="M1 1h14v20l-7-5.2L1 21z" fill="var(--accent)" />
         </svg>
-        <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">bookmarked</span>
+        <span className="font-serif text-[20px] italic leading-none text-ink">Bookmarked</span>
       </Link>
       <button onClick={onSearch} aria-label="Search" className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-muted">
         <Search size={19} />

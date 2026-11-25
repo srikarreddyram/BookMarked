@@ -1,7 +1,7 @@
 """Render the Bookmarked app icon (1024x1024 PNG) with no third-party deps.
 
-Design: macOS-style rounded square in the app's dark slate, an open book in
-warm paper tones, and the teal accent bookmark ribbon hanging from the top.
+Design: macOS-style rounded square in bottle green, an open book in warm
+paper tones, and a brass bookmark ribbon hanging from the top.
 """
 
 import math
@@ -31,13 +31,13 @@ def in_poly(x, y, pts):
     return inside
 
 
-BG_TOP = (36, 44, 53)
-BG_BOTTOM = (20, 24, 28)
+BG_TOP = (27, 58, 49)
+BG_BOTTOM = (12, 29, 24)
 PAPER_L = (241, 236, 224)
 PAPER_R = (226, 219, 204)
 EDGE = (180, 170, 150)
-ACCENT = (22, 160, 133)
-ACCENT_DARK = (17, 122, 101)
+ACCENT = (222, 178, 98)
+ACCENT_DARK = (178, 136, 64)
 
 # Open book: two slightly curved pages meeting at the spine.
 LEFT_PAGE = [(232, 360), (500, 330), (512, 352), (512, 770), (500, 752), (232, 782)]

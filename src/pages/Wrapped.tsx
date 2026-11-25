@@ -23,7 +23,7 @@ export default function Wrapped() {
 
   const capture = async (el: HTMLElement) => {
     const { toPng } = await import("html-to-image");
-    return toPng(el, { width: SW, height: SH, pixelRatio: 1, style: { transform: "none" }, cacheBust: false, backgroundColor: "#14181C" });
+    return toPng(el, { width: SW, height: SH, pixelRatio: 1, style: { transform: "none" }, cacheBust: false, backgroundColor: "#0F1F1A" });
   };
   const exportPng = async () => {
     setBusy(true);
@@ -83,9 +83,9 @@ export default function Wrapped() {
         <div className="flex flex-col items-center gap-10">
           {slides(w).map((s, i) => (
             <Scaled key={i}>
-              <div ref={(el) => void (refs.current[i] = el)} style={{ width: SW, height: SH }} className="relative overflow-hidden bg-[#14181C] text-[#F1F1F1]">
+              <div ref={(el) => void (refs.current[i] = el)} style={{ width: SW, height: SH }} className="relative overflow-hidden bg-[#0F1F1A] text-[#EDE7D9]">
                 {s}
-                <div className="absolute bottom-12 left-16 right-16 flex justify-between text-[18px] uppercase tracking-[0.2em] text-[#6b7680]">
+                <div className="absolute bottom-12 left-16 right-16 flex justify-between text-[18px] uppercase tracking-[0.2em] text-[#6F877D]">
                   <span className="font-serif normal-case italic tracking-normal">Bookmarked</span>
                   <span>
                     {w.year} · {i + 1}/{slides(w).length}
@@ -109,7 +109,7 @@ function Scaled({ children }: { children: ReactNode }) {
   );
 }
 
-const Eyebrow = ({ children }: { children: ReactNode }) => <div className="text-[22px] font-semibold uppercase tracking-[0.22em] text-[#16A085]">{children}</div>;
+const Eyebrow = ({ children }: { children: ReactNode }) => <div className="text-[22px] font-semibold uppercase tracking-[0.22em] text-[#D4A85A]">{children}</div>;
 const Big = ({ children, size = 150 }: { children: ReactNode; size?: number }) => (
   <div className="font-serif font-medium leading-[0.95] tracking-[-0.02em]" style={{ fontSize: size }}>
     {children}
@@ -136,11 +136,11 @@ function slides(w: W): ReactNode[] {
     <div className="flex h-full flex-col justify-center px-16">
       <Eyebrow>The count</Eyebrow>
       <Big size={220}>{s.books}</Big>
-      <div className="mt-2 font-serif text-[56px] text-[#c9cfd5]">{s.books === 1 ? "book finished" : "books finished"}</div>
+      <div className="mt-2 font-serif text-[56px] text-[#D3CCBC]">{s.books === 1 ? "book finished" : "books finished"}</div>
       <div className="mt-20 h-px bg-[#2a323b]" />
       <Big size={140}>{fmtNum(s.pages)}</Big>
-      <div className="mt-2 font-serif text-[44px] text-[#c9cfd5]">pages turned</div>
-      <div className="mt-10 text-[26px] text-[#9aa4ae]">
+      <div className="mt-2 font-serif text-[44px] text-[#D3CCBC]">pages turned</div>
+      <div className="mt-10 text-[26px] text-[#9DB0A6]">
         About {s.avg_per_month} books a month{s.missing_pages ? ` · ${s.missing_pages} without page counts excluded` : ""}
       </div>
     </div>,
@@ -156,7 +156,7 @@ function slides(w: W): ReactNode[] {
           </div>
           <div className="flex flex-col justify-end pb-6">
             <div className="font-serif text-[76px] leading-[1.02]">{w.favourite.title}</div>
-            <div className="mt-5 text-[32px] text-[#9aa4ae]">{firstAuthor(w.favourite.authors)}</div>
+            <div className="mt-5 text-[32px] text-[#9DB0A6]">{firstAuthor(w.favourite.authors)}</div>
             {w.favourite.rating != null && <Stars value={w.favourite.rating} size={44} className="mt-8" />}
           </div>
         </div>
@@ -170,7 +170,7 @@ function slides(w: W): ReactNode[] {
         <div>
           <Eyebrow>Most read</Eyebrow>
           <Big size={110}>{w.most_read_author.name}</Big>
-          <div className="mt-4 text-[30px] text-[#9aa4ae]">
+          <div className="mt-4 text-[30px] text-[#9DB0A6]">
             {w.most_read_author.n} {w.most_read_author.n === 1 ? "book" : "books"}
           </div>
         </div>
@@ -179,7 +179,7 @@ function slides(w: W): ReactNode[] {
         <div>
           <Eyebrow>Highest rated</Eyebrow>
           <Big size={96}>{w.highest_rated_author.name}</Big>
-          <div className="mt-4 text-[30px] text-[#9aa4ae]">
+          <div className="mt-4 text-[30px] text-[#9DB0A6]">
             {w.highest_rated_author.avg.toFixed(2)} average across {w.highest_rated_author.n} books
           </div>
         </div>
@@ -197,17 +197,17 @@ function slides(w: W): ReactNode[] {
   out.push(
     <div className="flex h-full flex-col px-16 pt-24">
       <Eyebrow>Month by month</Eyebrow>
-      <div className="mt-6 font-serif text-[56px] leading-tight text-[#c9cfd5]">
+      <div className="mt-6 font-serif text-[56px] leading-tight text-[#D3CCBC]">
         {busiest(s.months)}
-        {s.avg_rating ? <> Average rating <span className="text-[#F1F1F1]">{s.avg_rating.toFixed(2)}</span>.</> : null}
+        {s.avg_rating ? <> Average rating <span className="text-[#EDE7D9]">{s.avg_rating.toFixed(2)}</span>.</> : null}
       </div>
       <div className="mt-auto mb-44 flex h-[520px] items-end gap-5">
         {s.months.map((m) => (
           <div key={m.month} className="flex flex-1 flex-col items-center justify-end gap-4">
-            <div className="text-[24px] tabular-nums text-[#c9cfd5]">{m.books || ""}</div>
-            <div className="w-full rounded-t-[6px] bg-[#16A085]" style={{ height: `${(m.books / max) * 400}px`, minHeight: m.books ? 6 : 0 }} />
-            <div className="h-px w-full bg-[#3a444f]" />
-            <div className="text-[20px] uppercase tracking-[0.1em] text-[#6b7680]">{monthName(m.month, true)[0]}</div>
+            <div className="text-[24px] tabular-nums text-[#D3CCBC]">{m.books || ""}</div>
+            <div className="w-full rounded-t-[6px] bg-[#D4A85A]" style={{ height: `${(m.books / max) * 400}px`, minHeight: m.books ? 6 : 0 }} />
+            <div className="h-px w-full bg-[#335750]" />
+            <div className="text-[20px] uppercase tracking-[0.1em] text-[#6F877D]">{monthName(m.month, true)[0]}</div>
           </div>
         ))}
       </div>
@@ -215,10 +215,10 @@ function slides(w: W): ReactNode[] {
   );
 
   const highlights: [string, ReactNode][] = [];
-  if (w.longest) highlights.push(["Longest", <>{w.longest.title} <span className="text-[#9aa4ae]">· {fmtNum(w.longest.pages)} pages</span></>]);
-  if (w.fastest) highlights.push(["Fastest", <>{w.fastest.title} <span className="text-[#9aa4ae]">· {w.fastest.days} {w.fastest.days === 1 ? "day" : "days"}</span></>]);
-  if (w.first_book) highlights.push(["First of the year", <>{w.first_book.title} <span className="text-[#9aa4ae]">· {fmtDate(w.first_book.date)}</span></>]);
-  if (w.last_book && w.last_book.work_id !== w.first_book?.work_id) highlights.push(["Most recent", <>{w.last_book.title} <span className="text-[#9aa4ae]">· {fmtDate(w.last_book.date)}</span></>]);
+  if (w.longest) highlights.push(["Longest", <>{w.longest.title} <span className="text-[#9DB0A6]">· {fmtNum(w.longest.pages)} pages</span></>]);
+  if (w.fastest) highlights.push(["Fastest", <>{w.fastest.title} <span className="text-[#9DB0A6]">· {w.fastest.days} {w.fastest.days === 1 ? "day" : "days"}</span></>]);
+  if (w.first_book) highlights.push(["First of the year", <>{w.first_book.title} <span className="text-[#9DB0A6]">· {fmtDate(w.first_book.date)}</span></>]);
+  if (w.last_book && w.last_book.work_id !== w.first_book?.work_id) highlights.push(["Most recent", <>{w.last_book.title} <span className="text-[#9DB0A6]">· {fmtDate(w.last_book.date)}</span></>]);
   if (w.dist.streak.longest > 1) highlights.push(["Longest streak", <>{w.dist.streak.longest} days in a row</>]);
   if (highlights.length) {
     out.push(
@@ -226,8 +226,8 @@ function slides(w: W): ReactNode[] {
         <Eyebrow>Highlights</Eyebrow>
         <dl className="mt-10">
           {highlights.map(([k, v]) => (
-            <div key={k} className="border-t border-[#2a323b] py-9">
-              <dt className="text-[20px] font-semibold uppercase tracking-[0.18em] text-[#6b7680]">{k}</dt>
+            <div key={k} className="border-t border-[#24403A] py-9">
+              <dt className="text-[20px] font-semibold uppercase tracking-[0.18em] text-[#6F877D]">{k}</dt>
               <dd className="mt-3 font-serif text-[48px] leading-tight">{v}</dd>
             </div>
           ))}
